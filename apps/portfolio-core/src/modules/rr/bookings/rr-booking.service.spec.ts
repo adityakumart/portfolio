@@ -283,4 +283,180 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       });
     });
   });
+
+  describe('Advance booking scheduled vehicle activation & availability', () => {
+    it('keeps vehicle available when creating a future advance reservation', async () => {
+      const payload = {
+        ...createBaseBookingPayload(futurePickup, futureReturn),
+        status: 'reserved' as const,
+      };
+
+      const created = await RRBookingService.createBooking(payload, 'RRA002', 'employee');
+      expect(created.status).toBe('reserved');
+      expect(mockVehiclesCol.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('transitions available vehicle to in_booking once advance booking pickup time arrives and skips future or busy vehicles', async () => {
+      const now = new Date('2027-01-12T08:00:00.000Z');
+      const duePickup = '2027-01-12T07:30:00.000Z';
+      const dueReturn = '2027-01-13T07:30:00.000Z';
+      const futureResPickup = '2027-01-12T12:00:00.000Z';
+      const futureResReturn = '2027-01-13T12:00:00.000Z';
+
+      const reservedList = [
+        {
+          id: 'RRB-DUE-1',
+          vehicleRegNo: 'AP-05-AA-1234',
+          pickupDateTime: duePickup,
+          returnDateTime: dueReturn,
+          status: 'reserved',
+          renterFirstName: 'A',
+          renterSecondName: 'B',
+          renterPhone: '9876543210',
+        },
+        {
+          id: 'RRB-BUSY-2',
+          vehicleRegNo: 'AP-05-BB-5678',
+          pickupDateTime: duePickup,
+          returnDateTime: dueReturn,
+          status: 'reserved',
+          renterFirstName: 'C',
+          renterSecondName: 'D',
+          renterPhone: '9876543211',
+        },
+        {
+          id: 'RRB-FUTURE-3',
+          vehicleRegNo: 'AP-05-CC-9012',
+          pickupDateTime: futureResPickup,
+          returnDateTime: futureResReturn,
+          status: 'reserved',
+          renterFirstName: 'E',
+          renterSecondName: 'F',
+          renterPhone: '9876543212',
+        },
+      ];
+
+      mockBookingsCol.find = vi.fn().mockReturnValue({
+        toArray: vi.fn().mockResolvedValue(reservedList),
+      });
+      mockVehiclesCol.findOne = vi.fn().mockImplementation(async (query: { regNo?: string }) => {
+        if (query.regNo === 'AP-05-AA-1234') {
+          return { regNo: 'AP-05-AA-1234', status: 'available' };
+        }
+        if (query.regNo === 'AP-05-BB-5678') {
+          return { regNo: 'AP-05-BB-5678', status: 'in_booking', bookingId: 'RRB-OTHER' };
+        }
+        return { regNo: query.regNo, status: 'available' };
+      });
+      mockVehiclesCol.updateOne = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+
+      const result = await RRBookingService.activateDueAdvanceBookings(now);
+      expect(result).toEqual({
+        activatedCount: 1,
+        activatedBookingIds: ['RRB-DUE-1'],
+        updatedVehicleRegNos: ['AP-05-AA-1234'],
+      });
+      expect(mockVehiclesCol.updateOne).toHaveBeenCalledTimes(1);
+      expect(mockVehiclesCol.updateOne).toHaveBeenCalledWith(
+        {
+          regNo: 'AP-05-AA-1234',
+          status: 'available',
+          isDeleted: { $ne: true },
+        },
+        {
+          $set: {
+            status: 'in_booking',
+            bookingId: 'RRB-DUE-1',
+            updatedAt: now.toISOString(),
+          },
+        },
+      );
+    });
+
+    it('auto-closes >2h overdue reservations before checking activation so they do not transition to in_booking', async () => {
+      const now = new Date('2027-01-12T10:00:00.000Z');
+      const overduePickup = '2027-01-12T07:00:00.000Z'; // 3 hours idle
+      const overdueReturn = '2027-01-13T07:00:00.000Z';
+
+      const overdueBooking = {
+        id: 'RRB-OVERDUE',
+        vehicleRegNo: 'AP-05-AA-1234',
+        pickupDateTime: overduePickup,
+        returnDateTime: overdueReturn,
+        status: 'reserved',
+        renterFirstName: 'Over',
+        renterSecondName: 'Due',
+        renterPhone: '9876543210',
+        amountPaid: '500',
+      };
+
+      let closed = false;
+      mockBookingsCol.find = vi.fn().mockImplementation(() => ({
+        toArray: vi.fn().mockResolvedValue(closed ? [] : [overdueBooking]),
+      }));
+      mockBookingsCol.updateOne = vi.fn().mockImplementation(async () => {
+        closed = true;
+        return { acknowledged: true, modifiedCount: 1 };
+      });
+      mockVehiclesCol.findOne = vi.fn().mockResolvedValue({
+        regNo: 'AP-05-AA-1234',
+        status: 'in_booking',
+        bookingId: 'RRB-OVERDUE',
+      });
+      mockVehiclesCol.updateOne = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+
+      const result = await RRBookingService.activateDueAdvanceBookings(now);
+      expect(result.activatedCount).toBe(0);
+      expect(mockBookingsCol.updateOne).toHaveBeenCalledWith(
+        { id: 'RRB-OVERDUE' },
+        expect.objectContaining({
+          $set: expect.objectContaining({ status: 'cancelled', autoClosed: true }),
+        }),
+      );
+      expect(mockVehiclesCol.updateOne).toHaveBeenCalledWith(
+        { regNo: 'AP-05-AA-1234' },
+        expect.objectContaining({
+          $set: expect.objectContaining({ status: 'available', bookingId: null }),
+        }),
+      );
+    });
+
+    it('releases vehicle back to available when a due reservation is rescheduled to a future date', async () => {
+      const existingDueReservation = {
+        id: 'RRB-RES-50',
+        vehicleRegNo: 'AP-05-AA-1234',
+        pickupDateTime: pastPickup,
+        returnDateTime: futureReturn,
+        status: 'reserved',
+        finalRentalAmount: '3000',
+        amountPaid: '500',
+        renterFirstName: 'Kiran',
+        renterSecondName: 'Kumar',
+      };
+
+      mockBookingsCol.findOne.mockResolvedValue(existingDueReservation);
+      mockVehiclesCol.findOne.mockResolvedValue({
+        regNo: 'AP-05-AA-1234',
+        status: 'in_booking',
+        bookingId: 'RRB-RES-50',
+      });
+
+      await RRBookingService.updateBooking(
+        'RRB-RES-50',
+        { pickupDateTime: futurePickup, returnDateTime: futureReturn, status: 'reserved' },
+        'RRA001',
+        'admin',
+      );
+
+      expect(mockVehiclesCol.updateOne).toHaveBeenCalledWith(
+        { regNo: 'AP-05-AA-1234' },
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            status: 'available',
+            bookingId: null,
+          }),
+        }),
+      );
+    });
+  });
 });
