@@ -12,6 +12,7 @@ import {
   IRRScrollingTicker,
   IRRAnnouncementItem,
   DEFAULT_RR_HOMEPAGE_CONTENT,
+  DEFAULT_RR_WHATSAPP_CONFIG,
 } from '@portfolio/shared-types';
 
 export const MOCK_ADMIN_USER: IRRUser = {
@@ -1134,6 +1135,35 @@ export async function setupRRRouteMocks(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ message: 'Logged out successfully.' }),
+    });
+  });
+
+  // Default WhatsApp Config & Preview endpoints
+  await page.route('**/api/rr/whatsapp/config*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG),
+    });
+  });
+
+  await page.route('**/api/rr/bookings/*/whatsapp/preview*', async (route) => {
+    const url = new URL(route.request().url());
+    const templateType = url.searchParams.get('templateType') || 'new_booking';
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        provider: 'meta_cloud',
+        templateType,
+        autoSendEnabled: true,
+        templateEnabled: true,
+        phone: '9876543210',
+        customerName: 'Suresh Varma',
+        compiledText: `Compiled preview for ${templateType}`,
+        directWhatsAppUrl: 'https://api.whatsapp.com/send?phone=919876543210&text=Compiled',
+      }),
     });
   });
 }

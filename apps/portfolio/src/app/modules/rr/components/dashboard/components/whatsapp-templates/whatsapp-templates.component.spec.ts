@@ -116,7 +116,7 @@ test.describe('RR Module - WhatsApp Templates Admin & Card Actions', () => {
     await page.waitForLoadState('domcontentloaded');
 
     await expect(page.getByRole('heading', { name: 'WhatsApp Notifications & Templates' })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Notification Scenarios (6 Events)')).toBeVisible();
+    await expect(page.getByText('Notification Scenarios (7 Active)')).toBeVisible();
     await expect(page.getByText('Simulated Customer Device Preview:')).toBeVisible();
 
     // Verify booking-backed card targets and tab placement badges
@@ -134,14 +134,24 @@ test.describe('RR Module - WhatsApp Templates Admin & Card Actions', () => {
     await page.getByRole('button', { name: 'Show Raw Placeholders' }).click();
     await expect(page.getByText(/\{\{customerName\}\}/).first()).toBeVisible();
 
-    // Verify Automated Trigger Rules tab includes all toggles including Advance Reservation Confirmation
+    // Verify Automated Trigger Rules tab includes all toggles including Booking Update Confirmation
     await page.getByRole('button', { name: /Automated Trigger Rules/i }).click();
     await expect(page.getByText('Active Booking Return Reminder (4 Hours Before)')).toBeVisible();
     await expect(page.getByText('Reserve Intimation (12 Hours & 4 Hours Before Pickup)')).toBeVisible();
     await expect(page.getByText('Pending Amount Due Reminder (Every 4 Hours Until Return)')).toBeVisible();
     await expect(page.getByText('Instant New Booking Confirmation')).toBeVisible();
     await expect(page.getByText('Instant Advance Reservation Confirmation')).toBeVisible();
+    await expect(page.getByText('Instant Booking Update Confirmation')).toBeVisible();
     await expect(page.getByText('End Booking Tax Invoice (24-Hour Link)')).toBeVisible();
+
+    // Turning off a global toggle in Tab 2 hides its template from Tab 1
+    const bookingUpdateToggle = page
+      .locator('div.pt-3', { hasText: 'Instant Booking Update Confirmation' })
+      .locator('input[type="checkbox"]');
+    await bookingUpdateToggle.uncheck();
+    await page.getByRole('button', { name: /Personalized Templates/i }).click();
+    await expect(page.getByText('Notification Scenarios (6 Active)')).toBeVisible();
+    await expect(page.getByText('Booking Update Confirmation', { exact: true })).toHaveCount(0);
 
     // Verify Gateway & Test Console supports Twilio & Custom Webhook inputs
     await page.getByRole('button', { name: /Gateway & Test Console/i }).click();
