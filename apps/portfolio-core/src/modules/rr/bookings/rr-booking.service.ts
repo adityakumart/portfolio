@@ -404,7 +404,16 @@ export class RRBookingService {
         totalPages: number;
       }
   > {
-    const statusParam = queryOptions.status;
+    const isHistoryRequest =
+      queryOptions.history === 'true' || queryOptions.history === true;
+    const rawStatusParam = queryOptions.status;
+    const statusParam =
+      typeof rawStatusParam === 'string' && rawStatusParam.trim()
+        ? rawStatusParam
+        : isHistoryRequest
+          ? 'completed,cancelled,reserved'
+          : rawStatusParam;
+
     if (
       !statusParam ||
       (typeof statusParam === 'string' &&
@@ -420,7 +429,9 @@ export class RRBookingService {
 
     const hasCancelledStatus =
       typeof statusParam === 'string' && statusParam.includes('cancelled');
-    if (queryOptions.includeDeleted !== 'true' && !hasCancelledStatus) {
+    const includeDeleted =
+      queryOptions.includeDeleted === 'true' || queryOptions.includeDeleted === true;
+    if (!includeDeleted && !hasCancelledStatus && !isHistoryRequest) {
       andConditions.push({ isDeleted: { $ne: true } });
     }
 
@@ -492,11 +503,12 @@ export class RRBookingService {
       });
     }
 
-    if (userRole !== 'admin' && userRole !== 'manager') {
+    const normalizedRole = String(userRole || '').trim().toLowerCase();
+    if (normalizedRole !== 'admin' && normalizedRole !== 'manager') {
       const statusStr = typeof statusParam === 'string' ? statusParam : '';
       const isHistoryFilter =
         (statusStr && (statusStr.includes('completed') || statusStr.includes('cancelled'))) ||
-        queryOptions.history === 'true';
+        isHistoryRequest;
       if (isHistoryFilter) {
         andConditions.push({
           $or: [{ bookedBy: userId }, { endedBy: userId }],
