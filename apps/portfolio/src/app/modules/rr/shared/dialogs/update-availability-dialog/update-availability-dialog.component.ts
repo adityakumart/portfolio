@@ -74,6 +74,17 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
     return this.vehicle()?.status === 'maintenance';
   }
 
+  get isContract(): boolean {
+    const status = this.vehicle()?.status;
+    return status === 'contract' || status === 'in_contract';
+  }
+
+  get statusDisplayLabel(): string {
+    if (this.isService) return 'In Service';
+    if (this.isContract) return 'In Contract';
+    return this.vehicle()?.status || '';
+  }
+
   get selectedAvailableByIso(): string {
     const rawVal = this.availForm?.get('availableBy')?.value;
     return toISODateString(rawVal as IndianDateInput);
@@ -133,8 +144,9 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
           nextAvailableDate: null,
         });
 
+        const categoryLabel = this.isContract ? 'In Contract' : 'In Service';
         toast.success(
-          `${v.manufacturer} ${v.name} (${v.regNo}) marked as Available and removed from In Service!`
+          `${v.manufacturer} ${v.name} (${v.regNo}) marked as Available and removed from ${categoryLabel}!`
         );
       } else {
         await this.rrApi.updateVehicle(v.regNo, {

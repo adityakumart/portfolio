@@ -104,12 +104,24 @@ export class RRVehicleCardComponent<T extends IVehicle | IPublicVehicle = IVehic
   }
 
   get showBookNowOverlay(): boolean {
-    return this.variant === 'stats' && this.vehicle?.status === 'available';
+    return this.variant === 'stats' && !this.reservation && this.vehicle?.status === 'available';
+  }
+
+  get isServiceVehicle(): boolean {
+    return this.vehicle?.status === 'maintenance';
+  }
+
+  get isContractVehicle(): boolean {
+    return this.vehicle?.status === 'contract' || this.vehicle?.status === 'in_contract';
+  }
+
+  get hasAvailabilitySchedule(): boolean {
+    return this.isServiceVehicle || this.isContractVehicle;
   }
 
   get showUpdateAvailability(): boolean {
     if (!this.canUpdateAvailability) return false;
-    return this.vehicle?.status === 'maintenance';
+    return this.hasAvailabilitySchedule;
   }
 
   get statusBadgeVariant(): 'secondary' | 'destructive' | 'outline' {
