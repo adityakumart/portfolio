@@ -366,7 +366,7 @@ export class RRDashboardComponent implements OnInit {
   }
 
   skipPolicyWarning() {
-    this.rrApi.passwordPolicyState.set(null);
+    this.rrApi.dismissBufferWarning();
     this.policyDialogRef?.close();
     this.policyDialogRef = null;
   }

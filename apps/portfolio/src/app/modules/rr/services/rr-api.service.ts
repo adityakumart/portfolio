@@ -210,6 +210,12 @@ export class RRApiService {
     isBufferPeriod: boolean;
     isExpired: boolean;
   } | null>(null);
+  private bufferWarningDismissed = signal<boolean>(false);
+
+  dismissBufferWarning(): void {
+    this.bufferWarningDismissed.set(true);
+    this.passwordPolicyState.set(null);
+  }
 
   constructor() {
     this.loadSession();
@@ -565,6 +571,7 @@ export class RRApiService {
     }
     this.currentUser.set(null);
     this.passwordPolicyState.set(null);
+    this.bufferWarningDismissed.set(false);
   }
 
   private startPermissionsTimer() {
@@ -785,12 +792,17 @@ export class RRApiService {
       if (res?.user) {
         this.saveSession(res.user, token);
         this.validateCurrentRouteAccess(res.user);
+        const suppressBuffer =
+          this.bufferWarningDismissed() &&
+          !res.mustChangePassword &&
+          !res.isFirstLogin &&
+          !res.isExpired;
         this.passwordPolicyState.set({
           mustChangePassword: !!res.mustChangePassword,
           isFirstLogin: !!res.isFirstLogin,
           passwordAgeDays: res.passwordAgeDays ?? 0,
           passwordExpiresInDays: res.passwordExpiresInDays ?? 45,
-          isBufferPeriod: !!res.isBufferPeriod,
+          isBufferPeriod: suppressBuffer ? false : !!res.isBufferPeriod,
           isExpired: !!res.isExpired
         });
         return res.user;
@@ -849,6 +861,7 @@ export class RRApiService {
     );
     this.saveSession(res.user, res.access_token);
     this.resetInactivityStorage();
+    this.bufferWarningDismissed.set(false);
     this.passwordPolicyState.set({
       mustChangePassword: !!res.mustChangePassword,
       isFirstLogin: !!res.isFirstLogin,
