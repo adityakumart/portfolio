@@ -122,24 +122,36 @@ export class RRVehicleCardComponent<T extends IVehicle | IPublicVehicle = IVehic
     return v.availableBy || v.nextAvailableDate || null;
   }
 
-  get statusBadgeLabel(): string {
+  get effectiveBadgeStatus(): string {
     if (!this.vehicle) return '';
-    if (this.variant === 'homepage' && this.vehicle.status === 'available') {
+    if (this.reservation && this.vehicle.status === 'available') {
+      return 'reserved';
+    }
+    return this.vehicle.status || '';
+  }
+
+  get statusBadgeLabel(): string {
+    const status = this.effectiveBadgeStatus;
+    if (!status) return '';
+    if (this.variant === 'homepage' && status === 'available') {
       return 'Available';
     }
-    if (this.vehicle.status === 'available') {
+    if (status === 'available') {
       return 'AVAILABLE';
     }
-    if (this.vehicle.status === 'in_booking' || this.vehicle.status === 'rented') {
+    if (status === 'reserved') {
+      return 'RESERVED';
+    }
+    if (status === 'in_booking' || status === 'rented') {
       return 'ACTIVE BOOKING';
     }
-    if (this.vehicle.status === 'maintenance') {
+    if (status === 'maintenance') {
       return 'IN SERVICE';
     }
-    if (this.vehicle.status === 'contract' || this.vehicle.status === 'in_contract') {
+    if (status === 'contract' || status === 'in_contract') {
       return 'IN CONTRACT';
     }
-    return (this.vehicle.status || '').toUpperCase();
+    return status.toUpperCase();
   }
 
   get vehicleImages(): string[] {
