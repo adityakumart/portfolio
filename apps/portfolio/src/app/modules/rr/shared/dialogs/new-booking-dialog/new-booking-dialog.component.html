@@ -25,7 +25,7 @@
             <select hlmInput formControlName="vehicleRegNo" (change)="onVehicleSelectChange()" class="w-full text-sm">
               <option value="">-- Select Available --</option>
               @for (v of vehicles(); track v.regNo) {
-                @if (v.status === 'available') {
+                @if (isSelectableVehicle(v)) {
                   <option [value]="v.regNo">{{ v.manufacturer }} {{ v.name }} ({{ v.regNo }}) {{ getVehicleReservationsSummary(v.regNo) }}</option>
                 }
               }

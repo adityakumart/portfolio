@@ -993,6 +993,19 @@ export class RRNewBookingDialogComponent implements OnInit {
     return `[${resvs.length} Advance Reservation${resvs.length > 1 ? 's' : ''}]`;
   }
 
+  /**
+   * Allows selecting available vehicles, plus the reservation's own vehicle
+   * during Book Now handover even if it already transitioned to 'in_booking' at pickup start time.
+   */
+  isSelectableVehicle(vehicle: IVehicle): boolean {
+    if (!vehicle) return false;
+    if (vehicle.status === 'available') return true;
+    return Boolean(
+      this.context?.reservation?.vehicleRegNo &&
+        vehicle.regNo === this.context.reservation.vehicleRegNo
+    );
+  }
+
   calculateSlabRent(hours: number, pricing: IVehiclePricing): number {
     let remaining = hours;
     let totalRent = 0;
