@@ -1039,13 +1039,18 @@ export class RRApiService {
     return res;
   }
 
-  async createBooking(data: Partial<IBooking>): Promise<IBooking> {
+  async createBooking(
+    data: Partial<IBooking> & { sendWhatsAppNotification?: boolean }
+  ): Promise<IBooking> {
     return firstValueFrom(
       this.http.post<IBooking>(`${this.baseUrl}/bookings`, data, { headers: this.getHeaders() })
     );
   }
 
-  async updateBooking(id: string, data: Partial<IBooking>): Promise<IBooking> {
+  async updateBooking(
+    id: string,
+    data: Partial<IBooking> & { sendWhatsAppNotification?: boolean }
+  ): Promise<IBooking> {
     return firstValueFrom(
       this.http.put<IBooking>(`${this.baseUrl}/bookings/${id}`, data, { headers: this.getHeaders() })
     );
@@ -1088,7 +1093,9 @@ export class RRApiService {
     );
   }
 
-  async reserveBooking(data: Partial<IBooking>): Promise<IBooking> {
+  async reserveBooking(
+    data: Partial<IBooking> & { sendWhatsAppNotification?: boolean }
+  ): Promise<IBooking> {
     return this.createBooking({ ...data, status: 'reserved' });
   }
 

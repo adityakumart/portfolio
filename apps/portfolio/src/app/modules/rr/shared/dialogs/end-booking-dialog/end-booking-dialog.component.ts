@@ -41,7 +41,10 @@ import {
 } from '@portfolio/shared-types';
 import { RRApiService } from '../../../services/rr-api.service';
 import { RRInvoicePdfService } from '../../../services/rr-invoice-pdf.service';
-import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
+import {
+  notifyPostBookingWhatsApp,
+  resolveDialogWhatsAppOptIn,
+} from '../../utils/whatsapp-card-actions.util';
 
 import { AadharVisiblePipe } from '../../utils/aadhar-mask.util';
 import { IndianDatePipe } from '../../../../../shared/pipes/indian-date.pipe';
@@ -110,6 +113,8 @@ export class RREndBookingDialogComponent implements OnInit {
   private invoicePdf = inject(RRInvoicePdfService);
   private cdr = inject(ChangeDetectorRef);
   isSubmitting = signal(false);
+  showWhatsAppCheckbox = signal(false);
+  sendWhatsAppNotification = signal(false);
 
   // Dedicated reactive tracking for damage image uploads
   uploadingDamageMap = signal<Record<string, boolean>>({});
@@ -512,6 +517,7 @@ export class RREndBookingDialogComponent implements OnInit {
   }
 
   ngOnInit() {
+    void this.initWhatsAppOptIn();
     if (this.data?.booking) {
       const b = this.data.booking;
       this.booking.set(b);
@@ -1049,7 +1055,8 @@ export class RREndBookingDialogComponent implements OnInit {
 
       const isBothExceeded = this.activeScenario() === 'case4';
       const currentUser = this.rrApi.currentUser();
-      const patch: Partial<IBooking> = {
+      const sendWhatsApp = this.sendWhatsAppNotification();
+      const patch: Partial<IBooking> & { sendWhatsAppNotification?: boolean } = {
         status: 'completed',
         endedAt: new Date().toISOString(),
         endedBy: currentUser?.id,
@@ -1057,6 +1064,7 @@ export class RREndBookingDialogComponent implements OnInit {
           ? `${currentUser.firstName} ${currentUser.lastName}`.trim()
           : undefined,
         endedByRole: currentUser?.role,
+        sendWhatsAppNotification: sendWhatsApp,
         vehicleOdometerEnd: String(endOdo),
         returnDateTimeActual: this.endBookingFields.returnDateTimeActual,
         cleanlinessFee: String(this.endBookingFields.cleanlinessFee),
@@ -1141,7 +1149,9 @@ export class RREndBookingDialogComponent implements OnInit {
       }, 150);
 
       toast.success(`Booking ${b.id} ended successfully! Invoice generated.`);
-      void notifyPostBookingWhatsApp(this.rrApi, completedBooking, 'end_booking_invoice');
+      if (sendWhatsApp) {
+        void notifyPostBookingWhatsApp(this.rrApi, completedBooking, 'end_booking_invoice');
+      }
     } catch (e: unknown) {
       console.error(e);
       const errMsg = (e as { error?: { message?: string }; message?: string })?.error?.message || (e as { message?: string })?.message || 'Error finalizing booking.';
@@ -1153,5 +1163,11 @@ export class RREndBookingDialogComponent implements OnInit {
 
   closeDialog() {
     this.dialogRef?.close(false);
+  }
+
+  private async initWhatsAppOptIn() {
+    const enabled = await resolveDialogWhatsAppOptIn(this.rrApi, 'end_booking_invoice');
+    this.showWhatsAppCheckbox.set(enabled);
+    this.sendWhatsAppNotification.set(enabled);
   }
 }

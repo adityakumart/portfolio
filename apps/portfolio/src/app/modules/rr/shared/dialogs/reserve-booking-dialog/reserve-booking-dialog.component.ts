@@ -45,7 +45,10 @@ import {
   backdateValidator,
   isBackdateAllowedRole,
 } from '../../utils/date-validation.util';
-import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
+import {
+  notifyPostBookingWhatsApp,
+  resolveDialogWhatsAppOptIn,
+} from '../../utils/whatsapp-card-actions.util';
 
 export interface ReserveBookingDialogContext {
   vehicleRegNo?: string;
@@ -113,6 +116,8 @@ export class RRReserveBookingDialogComponent implements OnInit {
   selectedVehicle = signal<IVehicle | null>(null);
   isSubmitting = signal(false);
   isEditMode = signal(false);
+  showWhatsAppCheckbox = signal(false);
+  sendWhatsAppNotification = signal(false);
   existingReservation = signal<IBooking | null>(null);
 
   // Real-time schedule conflict status
@@ -154,6 +159,14 @@ export class RRReserveBookingDialogComponent implements OnInit {
     }
     this.initForm();
     this.loadData();
+    void this.initWhatsAppOptIn();
+  }
+
+  private async initWhatsAppOptIn() {
+    const templateId = this.isEditMode() ? 'booking_updated' : 'reserve_booking';
+    const enabled = await resolveDialogWhatsAppOptIn(this.rrApi, templateId);
+    this.showWhatsAppCheckbox.set(enabled);
+    this.sendWhatsAppNotification.set(enabled);
   }
 
   private initForm() {
@@ -727,21 +740,28 @@ export class RRReserveBookingDialogComponent implements OnInit {
     try {
       this.isSubmitting.set(true);
       const currentUser = this.rrApi.currentUser();
-      const payload: Partial<IBooking> = {
+      const sendWhatsApp = this.sendWhatsAppNotification();
+      const payload: Partial<IBooking> & { sendWhatsAppNotification?: boolean } = {
         ...this.reserveFormGroup.value,
         status: 'reserved',
         bookedBy: currentUser?.id,
         bookedByName: currentUser ? `${currentUser.firstName} ${currentUser.lastName}`.trim() : undefined,
+        sendWhatsAppNotification: sendWhatsApp,
       };
 
       let result: IBooking;
       if (this.isEditMode() && this.context?.reservation?.id) {
         result = await this.rrApi.updateBooking(this.context.reservation.id, payload);
         toast.success(`Advance reservation ${this.context.reservation.id} updated successfully.`);
+        if (sendWhatsApp) {
+          void notifyPostBookingWhatsApp(this.rrApi, result, 'booking_updated');
+        }
       } else {
         result = await this.rrApi.reserveBooking(payload);
         toast.success(`Advance reservation created successfully (${result.id}).`);
-        void notifyPostBookingWhatsApp(this.rrApi, result, 'reserve_booking');
+        if (sendWhatsApp) {
+          void notifyPostBookingWhatsApp(this.rrApi, result, 'reserve_booking');
+        }
       }
 
       this.dialogRef?.close(result);
