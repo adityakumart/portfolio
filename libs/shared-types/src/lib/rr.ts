@@ -311,6 +311,10 @@ export interface IBooking {
 
   // WhatsApp & automated notification tracking
   notifications?: IBookingNotifications;
+
+  // Customer communication & promotional consent flags
+  agreeBookingUpdates?: boolean;
+  agreeFutureOffers?: boolean;
 }
 
 export interface ICloseAdvanceBookingPayload {
