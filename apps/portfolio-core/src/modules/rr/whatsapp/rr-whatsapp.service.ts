@@ -34,8 +34,16 @@ export class RRWhatsAppService {
       return initialConfig;
     }
 
-    // Ensure all 6 standard templates exist and legacy entries inherit default dashboardCards when undefined
+    // Ensure all standard templates & generalSettings flags exist on legacy configs
     let hasConfigUpdates = false;
+    const mergedGeneralSettings = {
+      ...DEFAULT_RR_WHATSAPP_CONFIG.generalSettings,
+      ...(doc.generalSettings || {}),
+    };
+    if (doc.generalSettings?.sendAutomaticBookingUpdate === undefined) {
+      hasConfigUpdates = true;
+    }
+
     const mergedTemplates = { ...doc.templates };
     for (const [key, tpl] of Object.entries(DEFAULT_RR_WHATSAPP_CONFIG.templates)) {
       const tKey = key as IRRWhatsAppTemplateId;
@@ -54,8 +62,15 @@ export class RRWhatsAppService {
     if (hasConfigUpdates) {
       await col.updateOne(
         { key: 'rr_whatsapp_config' },
-        { $set: { templates: mergedTemplates, updatedAt: new Date().toISOString() } }
+        {
+          $set: {
+            generalSettings: mergedGeneralSettings,
+            templates: mergedTemplates,
+            updatedAt: new Date().toISOString(),
+          },
+        }
       );
+      doc.generalSettings = mergedGeneralSettings;
       doc.templates = mergedTemplates;
     }
 
@@ -85,6 +100,8 @@ export class RRWhatsAppService {
         return Boolean(general.sendAutomaticPendingReminders);
       case 'end_booking_invoice':
         return Boolean(general.sendAutomaticEndBookingInvoice);
+      case 'booking_updated':
+        return Boolean(general.sendAutomaticBookingUpdate);
       default:
         return false;
     }
@@ -100,18 +117,39 @@ export class RRWhatsAppService {
     const col = await this.getSettingsCol();
     const current = await this.getConfig();
 
+    const mergedGeneralSettings = {
+      ...current.generalSettings,
+      ...(updatedConfig.generalSettings || {}),
+    };
+    const mergedTemplates = {
+      ...current.templates,
+      ...(updatedConfig.templates || {}),
+    };
+
+    const globalRuleMap: Record<IRRWhatsAppTemplateId, boolean> = {
+      new_booking: Boolean(mergedGeneralSettings.sendAutomaticNewBooking),
+      active_reminder: Boolean(mergedGeneralSettings.sendAutomaticActiveReminder),
+      reserve_booking: Boolean(mergedGeneralSettings.sendAutomaticReserveConfirmation),
+      reserve_intimation: Boolean(mergedGeneralSettings.sendAutomaticReserveIntimation),
+      pending_payment: Boolean(mergedGeneralSettings.sendAutomaticPendingReminders),
+      end_booking_invoice: Boolean(mergedGeneralSettings.sendAutomaticEndBookingInvoice),
+      booking_updated: Boolean(mergedGeneralSettings.sendAutomaticBookingUpdate),
+    };
+    for (const [id, globalOn] of Object.entries(globalRuleMap) as Array<[IRRWhatsAppTemplateId, boolean]>) {
+      if (!globalOn && mergedTemplates[id]) {
+        mergedTemplates[id] = {
+          ...mergedTemplates[id],
+          enabled: false,
+        };
+      }
+    }
+
     const merged: IRRWhatsAppConfig = {
       ...current,
       ...updatedConfig,
       key: 'rr_whatsapp_config',
-      generalSettings: {
-        ...current.generalSettings,
-        ...(updatedConfig.generalSettings || {}),
-      },
-      templates: {
-        ...current.templates,
-        ...(updatedConfig.templates || {}),
-      },
+      generalSettings: mergedGeneralSettings,
+      templates: mergedTemplates,
       updatedAt: new Date().toISOString(),
       updatedBy,
     };
@@ -474,6 +512,8 @@ export class RRWhatsAppService {
         if (invoiceLink) {
           updateField['notifications.invoiceTokenExpiresAt'] = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
         }
+      } else if (templateId === 'booking_updated') {
+        updateField['notifications.bookingUpdatedSentAt'] = nowIso;
       }
 
       if (!options?.isAutomated) {
