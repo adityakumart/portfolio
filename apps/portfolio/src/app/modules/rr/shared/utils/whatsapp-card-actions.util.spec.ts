@@ -1,15 +1,32 @@
 import '@angular/compiler';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DEFAULT_RR_WHATSAPP_CONFIG, IRRWhatsAppConfig } from '@portfolio/shared-types';
-import { resolveCardWhatsAppActions } from './whatsapp-card-actions.util';
+import { toast } from '@spartan-ng/hel/sonner';
+import {
+  notifyPostBookingWhatsApp,
+  resolveActiveBookingTabWhatsAppActions,
+  resolveCardWhatsAppActions,
+} from './whatsapp-card-actions.util';
 
 describe('WhatsApp Dashboard Card Actions Resolver', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('pre-assigns default dashboardCards for active, reserved, and pending payment reminders', () => {
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.active_reminder.dashboardCards).toEqual(['bookings']);
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.reserve_intimation.dashboardCards).toEqual(['reserved']);
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.pending_payment.dashboardCards).toEqual(['payments']);
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.new_booking.dashboardCards).toEqual([]);
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.reserve_booking.dashboardCards).toEqual([]);
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.end_booking_invoice.dashboardCards).toEqual([]);
+  });
+
   it('falls back to default card action when dashboardCards is empty', () => {
-    const actions = resolveCardWhatsAppActions(
-      DEFAULT_RR_WHATSAPP_CONFIG,
-      'bookings',
-      ['active_reminder'],
-    );
+    const cfg: IRRWhatsAppConfig = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
+    cfg.templates.active_reminder.dashboardCards = [];
+
+    const actions = resolveCardWhatsAppActions(cfg, 'bookings', ['active_reminder']);
     expect(actions.map((a) => a.id)).toEqual(['active_reminder']);
   });
 
@@ -23,5 +40,52 @@ describe('WhatsApp Dashboard Card Actions Resolver', () => {
 
     const paymentActions = resolveCardWhatsAppActions(cfg, 'payments', ['pending_payment']);
     expect(paymentActions.map((a) => a.id)).toEqual(['pending_payment']);
+  });
+
+  it('resolves both return reminder and pending dues (deduplicated) for Active Rentals with pending amount', () => {
+    const paidActions = resolveActiveBookingTabWhatsAppActions(DEFAULT_RR_WHATSAPP_CONFIG, {
+      pendingAmount: '0',
+    });
+    expect(paidActions.map((a) => a.id)).toEqual(['active_reminder']);
+
+    const dueActions = resolveActiveBookingTabWhatsAppActions(DEFAULT_RR_WHATSAPP_CONFIG, {
+      pendingAmount: '1500',
+    });
+    expect(dueActions.map((a) => a.id)).toEqual(['active_reminder', 'pending_payment']);
+  });
+
+  it('suppresses post-booking WhatsApp toast when autoSendEnabled is false in preview', async () => {
+    const toastSpy = vi.spyOn(toast, 'info').mockImplementation(() => '');
+    const getWhatsAppPreview = vi.fn().mockResolvedValue({
+      success: true,
+      provider: 'meta_cloud',
+      directWhatsAppUrl: 'https://api.whatsapp.com/send?phone=919876543210&text=hi',
+      phone: '9876543210',
+      customerName: 'Suresh Varma',
+      autoSendEnabled: false,
+    });
+
+    await notifyPostBookingWhatsApp(
+      { getWhatsAppPreview },
+      { id: 'RRB-1001', renterFirstName: 'Suresh', renterSecondName: 'Varma', renterPhone: '9876543210' },
+      'new_booking',
+    );
+    expect(toastSpy).not.toHaveBeenCalled();
+
+    getWhatsAppPreview.mockResolvedValueOnce({
+      success: true,
+      provider: 'meta_cloud',
+      directWhatsAppUrl: 'https://api.whatsapp.com/send?phone=919876543210&text=hi',
+      phone: '9876543210',
+      customerName: 'Suresh Varma',
+      autoSendEnabled: true,
+    });
+
+    await notifyPostBookingWhatsApp(
+      { getWhatsAppPreview },
+      { id: 'RRB-1001', renterFirstName: 'Suresh', renterSecondName: 'Varma', renterPhone: '9876543210' },
+      'new_booking',
+    );
+    expect(toastSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -191,4 +191,33 @@ describe('RR WhatsApp Template Interpolator & Service', () => {
     expect(result.success).toBe(false);
     expect(updateOne).not.toHaveBeenCalled();
   });
+
+  it('checks both template.enabled and generalSettings auto flags in isAutoTriggerEnabled', () => {
+    const cfg: typeof DEFAULT_RR_WHATSAPP_CONFIG = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
+    expect(RRWhatsAppService.isAutoTriggerEnabled(cfg, 'new_booking')).toBe(true);
+
+    cfg.generalSettings.sendAutomaticNewBooking = false;
+    expect(RRWhatsAppService.isAutoTriggerEnabled(cfg, 'new_booking')).toBe(false);
+
+    cfg.generalSettings.sendAutomaticNewBooking = true;
+    cfg.templates.new_booking.enabled = false;
+    expect(RRWhatsAppService.isAutoTriggerEnabled(cfg, 'new_booking')).toBe(false);
+  });
+
+  it('backfills undefined dashboardCards on legacy configs while preserving explicit empty arrays', async () => {
+    const legacyCfg = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
+    delete legacyCfg.templates.active_reminder.dashboardCards;
+    legacyCfg.templates.pending_payment.dashboardCards = [];
+
+    const updateOne = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+    vi.spyOn(RRDb, 'getSettingsCol').mockResolvedValue({
+      findOne: vi.fn().mockResolvedValue(legacyCfg),
+      updateOne,
+    } as never);
+
+    const loaded = await RRWhatsAppService.getConfig();
+    expect(loaded.templates.active_reminder.dashboardCards).toEqual(['bookings']);
+    expect(loaded.templates.pending_payment.dashboardCards).toEqual([]);
+    expect(updateOne).toHaveBeenCalledTimes(1);
+  });
 });

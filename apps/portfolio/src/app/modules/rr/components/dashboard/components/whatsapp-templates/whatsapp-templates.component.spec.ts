@@ -119,6 +119,16 @@ test.describe('RR Module - WhatsApp Templates Admin & Card Actions', () => {
     await expect(page.getByText('Notification Scenarios (6 Events)')).toBeVisible();
     await expect(page.getByText('Simulated Customer Device Preview:')).toBeVisible();
 
+    // Verify booking-backed card targets and tab placement badges
+    await expect(page.getByText('On New Booking').first()).toBeVisible();
+    await expect(page.getByText('Dashboard → Active Bookings').first()).toBeVisible();
+    await expect(page.getByText('Dashboard → Reserved Fleet').first()).toBeVisible();
+    await expect(page.getByText('Dashboard → Pending Payments').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Active Bookings' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reserved Fleet' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pending Payments' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'In Service' })).toHaveCount(0);
+
     // Verify sample interpolation toggle works
     await expect(page.getByText('Suresh Varma').first()).toBeVisible();
     await page.getByRole('button', { name: 'Show Raw Placeholders' }).click();
@@ -157,6 +167,9 @@ test.describe('RR Module - WhatsApp Templates Admin & Card Actions', () => {
       'Compiled preview for active_reminder',
       { timeout: 5000 },
     );
+    await expect(page.getByRole('button', { name: 'Return Reminder (4h)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reserve Intimation (Pickup)' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tax Invoice (24h Link)' })).toHaveCount(0);
   });
 
   test('should open manual WhatsApp preview dialog from Reserved Fleet and Pending Payments card actions', async ({ page }) => {
@@ -174,6 +187,8 @@ test.describe('RR Module - WhatsApp Templates Admin & Card Actions', () => {
       'Compiled preview for reserve_intimation',
       { timeout: 5000 },
     );
+    await expect(page.getByRole('button', { name: 'Reserve Intimation (Pickup)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Return Reminder (4h)' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     // Expand Pending Payments card on dashboard
