@@ -1070,6 +1070,9 @@ export class RRBookingService {
       }
 
       await vehCol.updateOne({ regNo: booking.vehicleRegNo }, { $set: vehicleUpdateDoc });
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed after booking completion:', err),
+      );
     } else if (updateData['status'] === 'cancelled') {
       const curVeh = await vehCol.findOne({ regNo: booking.vehicleRegNo });
       if (curVeh && curVeh.bookingId === bookingId) {
@@ -1084,6 +1087,9 @@ export class RRBookingService {
           },
         );
       }
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed after booking cancellation:', err),
+      );
     } else if (booking.status === 'reserved' && updateData['status'] === 'active') {
       await vehCol.updateOne(
         { regNo: booking.vehicleRegNo },
@@ -1103,6 +1109,43 @@ export class RRBookingService {
         baseUrl: clientBaseUrl,
         routePrefix,
       });
+    } else if (booking.status === 'reserved') {
+      const effectivePickup = (updateData['pickupDateTime'] || booking.pickupDateTime) as string;
+      const effectiveReturn = (updateData['returnDateTime'] || booking.returnDateTime) as string;
+      const effectiveRegNo = (updateData['vehicleRegNo'] || booking.vehicleRegNo) as string;
+      const pickupMs = new Date(effectivePickup).getTime();
+      const returnMs = new Date(effectiveReturn).getTime();
+      const nowMs = Date.now();
+      const vehicleSwapped =
+        typeof updateData['vehicleRegNo'] === 'string' &&
+        updateData['vehicleRegNo'] !== booking.vehicleRegNo;
+
+      if (booking.vehicleRegNo && ((!isNaN(pickupMs) && pickupMs > nowMs) || vehicleSwapped)) {
+        const prevVeh = await vehCol.findOne({ regNo: booking.vehicleRegNo });
+        if (prevVeh && prevVeh.status === 'in_booking' && prevVeh.bookingId === bookingId) {
+          await vehCol.updateOne(
+            { regNo: booking.vehicleRegNo },
+            {
+              $set: {
+                status: 'available',
+                bookingId: null,
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          );
+        }
+      }
+
+      if (
+        effectiveRegNo &&
+        !isNaN(pickupMs) &&
+        pickupMs <= nowMs &&
+        (isNaN(returnMs) || returnMs > nowMs)
+      ) {
+        await this.activateDueAdvanceBookings(new Date(nowMs)).catch((err) =>
+          console.error('[AdvanceActivationSweep] Failed after reservation update:', err),
+        );
+      }
     }
 
     const updated = (await bookingCol.findOne({ id: bookingId }))!;
