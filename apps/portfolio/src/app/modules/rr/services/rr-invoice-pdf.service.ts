@@ -330,7 +330,55 @@ export class RRInvoicePdfService {
       y += splitD.length * 5.2 + 2.0;
     });
 
-    y += 8;
+    const selectedConsents: string[] = [];
+    if (b.agreeBookingUpdates) {
+      selectedConsents.push(
+        "I Agree to receive updates on the booking timings, pending payment intimations through what's app messages or text messages or email mentioned above.",
+      );
+    }
+    if (b.agreeFutureOffers) {
+      selectedConsents.push(
+        'I agree to send offers in the future through what\'s app messages, text messages or email messages.',
+      );
+    }
+
+    const pageHeight = doc.internal.pageSize.getHeight();
+    if (selectedConsents.length > 0) {
+      const estimatedConsentHeight =
+        8 +
+        selectedConsents.reduce((acc, c) => {
+          const lines = doc.splitTextToSize(`• ${c}`, 182);
+          return acc + lines.length * 5.2 + 1.8;
+        }, 0);
+
+      if (y + estimatedConsentHeight + 16 > pageHeight - 12) {
+        doc.addPage();
+        y = 18;
+      } else {
+        y += 2;
+      }
+
+      doc.setFontSize(11);
+      doc.setFont('Helvetica', 'bold');
+      doc.text('Customer Communication Consent:', 15, y);
+      y += 6;
+
+      doc.setFontSize(10);
+      doc.setFont('Helvetica', 'normal');
+      selectedConsents.forEach((consentText) => {
+        const bulletText = `• ${consentText}`;
+        doc.text(bulletText, 18, y, { maxWidth: 182, lineHeightFactor: 1.45 });
+        const splitC = doc.splitTextToSize(bulletText, 182);
+        y += splitC.length * 5.2 + 1.8;
+      });
+    }
+
+    if (y + 12 > pageHeight - 10) {
+      doc.addPage();
+      y = 18;
+    } else {
+      y += 8;
+    }
 
     doc.setFont('Helvetica', 'bold');
     doc.text('Renter Signature', 130, y);
