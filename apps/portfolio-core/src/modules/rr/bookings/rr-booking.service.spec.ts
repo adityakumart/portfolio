@@ -275,7 +275,14 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       });
     });
 
-    it('restricts historical bookings for employee to bookedBy or endedBy current user', async () => {
+    it('restricts historical bookings for employee to bookedBy, endedBy, deletedBy, or closedBy current user', async () => {
+      const expectedStaffOr = [
+        { bookedBy: 'RRA002' },
+        { endedBy: 'RRA002' },
+        { deletedBy: 'RRA002' },
+        { closedBy: 'RRA002' },
+      ];
+
       await RRBookingService.getBookings(
         { status: 'completed,cancelled', page: 1, limit: 10 },
         'RRA002',
@@ -283,7 +290,7 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       );
       const employeeQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
       expect(employeeQuery.$and).toContainEqual({
-        $or: [{ bookedBy: 'RRA002' }, { endedBy: 'RRA002' }],
+        $or: expectedStaffOr,
       });
 
       await RRBookingService.getBookings(
@@ -293,7 +300,17 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       );
       const employeeHistoryFlagQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
       expect(employeeHistoryFlagQuery.$and).toContainEqual({
-        $or: [{ bookedBy: 'RRA002' }, { endedBy: 'RRA002' }],
+        $or: expectedStaffOr,
+      });
+
+      await RRBookingService.getBookings(
+        { includeDeleted: 'true' },
+        'RRA002',
+        'employee',
+      );
+      const employeeUnfilteredQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
+      expect(employeeUnfilteredQuery.$and).toContainEqual({
+        $or: [{ status: { $nin: ['completed', 'cancelled'] } }, ...expectedStaffOr],
       });
     });
   });
