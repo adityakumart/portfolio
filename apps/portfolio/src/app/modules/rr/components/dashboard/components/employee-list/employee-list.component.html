@@ -308,13 +308,13 @@
                 <div>
                   <label for="credDob" class="text-xs font-bold block cursor-pointer text-foreground">Date of Birth (DOB)</label>
                   <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                    User logs in with their Date of Birth (DD-MM-YYYY).
+                    User logs in with their Date of Birth (YYYY-MM-DD).
                   </p>
                 </div>
               </div>
               @if (credentialType() === 'dob') {
                 <div class="mt-2 text-[11px] font-mono text-primary bg-primary/10 px-2 py-1 rounded border border-primary/20">
-                  Credential: {{ employeeFormGroup.get('dob')?.value ? (employeeFormGroup.get('dob')?.value | indianDate) : 'Set via DOB field above' }}
+                  Credential: {{ getRegistrationDobCredential() }}
                 </div>
               }
             </div>
@@ -509,7 +509,7 @@
               <div>
                 <label for="resetDob" class="text-xs font-bold block cursor-pointer text-foreground">Reset to User's Date of Birth (DOB)</label>
                 <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                  Credentials reset to {{ targetEmployeeForReset()?.dob ? (targetEmployeeForReset()?.dob | indianDate) : 'Date of Birth' }}.
+                  Credentials reset to {{ targetEmployeeForReset()?.dob || 'Date of Birth' }}.
                 </p>
               </div>
             </div>
