@@ -47,6 +47,11 @@ const TEMPLATE_ACTION_META: Record<
     shortLabel: 'Send Invoice',
     icon: 'lucideReceipt',
   },
+  booking_updated: {
+    label: 'Send Booking Update',
+    shortLabel: 'Update Msg',
+    icon: 'lucideFileText',
+  },
 };
 
 /**
@@ -150,6 +155,7 @@ export async function notifyPostBookingWhatsApp(
       reserve_intimation: 'Pickup intimation',
       pending_payment: 'Pending payment reminder',
       end_booking_invoice: '24-hour invoice link',
+      booking_updated: 'Booking update notification',
     };
     const scenarioLabel = labelMap[templateType] || 'WhatsApp notification';
     const customer = preview.customerName || `${booking.renterFirstName || ''} ${booking.renterSecondName || ''}`.trim() || 'customer';

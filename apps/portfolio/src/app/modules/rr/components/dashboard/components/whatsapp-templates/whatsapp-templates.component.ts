@@ -27,6 +27,7 @@ import {
   lucideCheck,
   lucideLayoutGrid,
   lucideKey,
+  lucideFileText,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/hel/sonner';
 import {
@@ -72,6 +73,7 @@ import { RRApiService } from '../../../../services/rr-api.service';
       lucideCheck,
       lucideLayoutGrid,
       lucideKey,
+      lucideFileText,
     }),
   ],
   templateUrl: './whatsapp-templates.component.html',
@@ -142,6 +144,13 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
       placementBadge: 'On End Booking (24h Invoice)',
       triggerNote: 'Auto-sent on end booking with 24h invoice link (+ Invoice Viewer / History)',
     },
+    {
+      id: 'booking_updated',
+      label: 'Booking Update Confirmation',
+      icon: 'lucideFileText',
+      placementBadge: 'On Modify / Update Save',
+      triggerNote: 'Auto-sent to customer mobile when booking or reservation details are updated and saved',
+    },
   ];
 
   readonly dashboardCardOptions: { key: IRRDashboardCardKey; label: string; icon: string }[] = [
@@ -194,6 +203,58 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
     );
   }
 
+  /**
+   * Returns whether the Admin global automated rule in Tab 2 is enabled for a template.
+   */
+  isGlobalRuleEnabled(templateId: IRRWhatsAppTemplateId): boolean {
+    const g = this.config?.generalSettings;
+    if (!g) return false;
+    const ruleMap: Record<IRRWhatsAppTemplateId, boolean> = {
+      new_booking: Boolean(g.sendAutomaticNewBooking),
+      active_reminder: Boolean(g.sendAutomaticActiveReminder),
+      reserve_booking: Boolean(g.sendAutomaticReserveConfirmation),
+      reserve_intimation: Boolean(g.sendAutomaticReserveIntimation),
+      pending_payment: Boolean(g.sendAutomaticPendingReminders),
+      end_booking_invoice: Boolean(g.sendAutomaticEndBookingInvoice),
+      booking_updated: Boolean(g.sendAutomaticBookingUpdate),
+    };
+    return ruleMap[templateId] ?? false;
+  }
+
+  /**
+   * Templates whose corresponding Admin global rule is enabled (hidden when global rule is off).
+   */
+  get visibleTemplateTypes() {
+    return this.templateTypes.filter((item) => this.isGlobalRuleEnabled(item.id));
+  }
+
+  /**
+   * Syncs template enabled state to false whenever its Admin global rule is turned off.
+   */
+  onGlobalToggleChange(templateId: IRRWhatsAppTemplateId, enabled: boolean): void {
+    const tpl = this.config?.templates?.[templateId];
+    if (!enabled && tpl) {
+      tpl.enabled = false;
+    }
+    this.ensureValidSelectedTemplate();
+  }
+
+  private syncDisabledTemplatesWithGlobalRules(): void {
+    for (const item of this.templateTypes) {
+      if (!this.isGlobalRuleEnabled(item.id) && this.config?.templates?.[item.id]) {
+        this.config.templates[item.id].enabled = false;
+      }
+    }
+    this.ensureValidSelectedTemplate();
+  }
+
+  private ensureValidSelectedTemplate(): void {
+    const visible = this.visibleTemplateTypes;
+    if (visible.length > 0 && !visible.some((item) => item.id === this.selectedTemplateId())) {
+      this.selectedTemplateId.set(visible[0].id);
+    }
+  }
+
   ngOnInit() {
     this.loadConfig();
   }
@@ -204,14 +265,24 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
       const data = await this.rrApi.getWhatsAppConfig();
       if (data) {
         this.config = data;
-        if (this.config.templates) {
-          for (const key of Object.keys(this.config.templates) as IRRWhatsAppTemplateId[]) {
-            if (!this.config.templates[key].dashboardCards) {
-              const fallbackCards = DEFAULT_RR_WHATSAPP_CONFIG.templates[key]?.dashboardCards || [];
-              this.config.templates[key].dashboardCards = [...fallbackCards];
-            }
+        this.config.generalSettings = {
+          ...DEFAULT_RR_WHATSAPP_CONFIG.generalSettings,
+          ...(this.config.generalSettings || {}),
+        };
+        if (!this.config.templates) {
+          this.config.templates = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG.templates));
+        }
+        for (const key of Object.keys(DEFAULT_RR_WHATSAPP_CONFIG.templates) as IRRWhatsAppTemplateId[]) {
+          if (!this.config.templates[key]) {
+            this.config.templates[key] = JSON.parse(
+              JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG.templates[key])
+            );
+          } else if (!this.config.templates[key].dashboardCards) {
+            const fallbackCards = DEFAULT_RR_WHATSAPP_CONFIG.templates[key]?.dashboardCards || [];
+            this.config.templates[key].dashboardCards = [...fallbackCards];
           }
         }
+        this.syncDisabledTemplatesWithGlobalRules();
         this.ensureProviderConfigObjects();
       }
     } catch (err: unknown) {
