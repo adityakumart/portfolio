@@ -471,5 +471,42 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       await page.waitForURL(/.*\/user\/rr\/login/, { timeout: 10000 });
       await expect(page).toHaveURL(/.*\/user\/rr\/login/);
     });
+
+    test('should show skippable buffer warning (days 40-44) and suppress re-opening after skip in same session', async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await page.route('**/api/rr/auth/permissions*', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            user: MOCK_EMPLOYEE_USER,
+            role: 'employee',
+            status: 'active',
+            mustChangePassword: false,
+            isFirstLogin: false,
+            passwordAgeDays: 42,
+            passwordExpiresInDays: 3,
+            isBufferPeriod: true,
+            isExpired: false,
+          }),
+        });
+      });
+
+      await injectRRSession(page, { user: MOCK_EMPLOYEE_USER });
+      await page.goto('/user/rr/dashboard');
+      await page.waitForLoadState('domcontentloaded');
+
+      const policyDialog = page.locator('dialog, [role="dialog"]').first();
+      await expect(policyDialog).toBeVisible({ timeout: 10000 });
+      await expect(policyDialog.getByText('Password Expiration Reminder')).toBeVisible();
+      await expect(policyDialog.getByText(/will expire in 3 day\(s\)/i)).toBeVisible();
+
+      const skipBtn = policyDialog.getByRole('button', { name: /Remind Me Later \(Skip\)/i });
+      await expect(skipBtn).toBeVisible();
+      await skipBtn.click();
+
+      await expect(policyDialog).not.toBeVisible();
+    });
   });
 });

@@ -55,7 +55,7 @@ test.describe('RR Module - Login Component', () => {
     // Invalid format (not matching RRA + 3 digits)
     await empIdInput.fill('INVALID123');
     await empIdInput.blur();
-    await expect(page.getByText('ID must follow pattern like RRA001')).toBeVisible();
+    await expect(page.getByText("Must match format 'RRA000' (e.g. RRA002).")).toBeVisible();
 
     // Clear and leave empty
     await empIdInput.fill('');
@@ -65,7 +65,7 @@ test.describe('RR Module - Login Component', () => {
     // Valid format
     await empIdInput.fill('RRA002');
     await expect(page.getByText('Employee ID is required.')).not.toBeVisible();
-    await expect(page.getByText('ID must follow pattern like RRA001')).not.toBeVisible();
+    await expect(page.getByText("Must match format 'RRA000' (e.g. RRA002).")).not.toBeVisible();
   });
 
   test('should not display demo desk staff or demo admin shortcut buttons', async ({ page }) => {
@@ -75,10 +75,10 @@ test.describe('RR Module - Login Component', () => {
 
   test('should fill desk staff credentials and login successfully', async ({ page }) => {
     const empIdInput = page.locator('#empId');
-    const dobInput = page.locator('#dob');
+    const passwordInput = page.locator('#employeePassword');
 
     await empIdInput.fill('RRA002');
-    await dobInput.fill('15-05-1990');
+    await passwordInput.fill('1990-05-15');
 
     // Submit employee login
     const submitBtn = page.locator('div[hlmTabsContent="employee"] button[type="submit"]');
@@ -107,11 +107,12 @@ test.describe('RR Module - Login Component', () => {
     await expect(submitBtn).toBeDisabled();
 
     // Test password toggle
+    const adminTabContent = page.locator('div[hlmTabsContent="admin"]');
     await expect(passwordInput).toHaveAttribute('type', 'password');
-    const toggleBtn = page.locator('button[aria-label="Show password"]');
+    const toggleBtn = adminTabContent.locator('button[aria-label="Show password"]');
     await toggleBtn.click();
     await expect(passwordInput).toHaveAttribute('type', 'text');
-    const hideBtn = page.locator('button[aria-label="Hide password"]');
+    const hideBtn = adminTabContent.locator('button[aria-label="Hide password"]');
     await hideBtn.click();
     await expect(passwordInput).toHaveAttribute('type', 'password');
 
@@ -139,7 +140,7 @@ test.describe('RR Module - Login Component', () => {
     });
 
     await page.locator('#empId').fill('RRA002');
-    await page.locator('#dob').fill('15-05-1990');
+    await page.locator('#employeePassword').fill('1990-05-15');
 
     const submitBtn = page.locator('div[hlmTabsContent="employee"] button[type="submit"]');
     await submitBtn.click();
