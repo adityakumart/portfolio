@@ -32,7 +32,7 @@ import {
 } from '@ng-icons/lucide';
 import { ILog } from '@portfolio/shared-types';
 
-export type LogRangePreset = 'last_week' | 'last_month' | 'last_quarter' | 'last_year' | 'custom';
+export type LogRangePreset = 'all' | 'last_week' | 'last_month' | 'last_quarter' | 'last_year' | 'custom';
 
 @Component({
   selector: 'app-rr-activity-logs',
@@ -84,8 +84,9 @@ export class RRActivityLogsComponent implements OnInit {
   totalPages = signal<number>(1);
   isLoading = signal<boolean>(false);
 
-  selectedRange = signal<LogRangePreset>('last_week');
+  selectedRange = signal<LogRangePreset>('all');
   readonly rangeLabelMap: Record<LogRangePreset, string> = {
+    all: 'All Time',
     last_week: 'Last Week',
     last_month: 'Last Month',
     last_quarter: 'Last Quarter',
@@ -108,11 +109,17 @@ export class RRActivityLogsComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.applyPresetDates('last_week');
+    this.applyPresetDates('all');
     this.loadActivityLogs();
   }
 
   applyPresetDates(preset: LogRangePreset) {
+    if (preset === 'all') {
+      this.logFilterFrom = null;
+      this.logFilterTo = null;
+      return;
+    }
+
     const now = new Date();
     this.logFilterTo = now;
 
@@ -197,8 +204,8 @@ export class RRActivityLogsComponent implements OnInit {
   }
 
   clearFilters() {
-    this.selectedRange.set('last_week');
-    this.applyPresetDates('last_week');
+    this.selectedRange.set('all');
+    this.applyPresetDates('all');
     this.searchQuery = '';
     this.activeCategory.set('all');
     this.currentPage.set(1);
