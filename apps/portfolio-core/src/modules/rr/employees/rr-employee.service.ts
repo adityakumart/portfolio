@@ -5,11 +5,29 @@ import { RRLogService } from '../logs/rr-log.service';
 import { IEmployee } from './rr-employee.model';
 import { escapeRegex } from '../../../common/utils/security/regex.util';
 
+export class RREmployeeForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RREmployeeForbiddenError';
+  }
+}
+
+function assertNotManagerTargetingAdmin(
+  performedRole: string,
+  targetRole: unknown,
+  message: string,
+): void {
+  if (performedRole !== 'admin' && targetRole === 'admin') {
+    throw new RREmployeeForbiddenError(message);
+  }
+}
+
 export class RREmployeeService {
   /**
    * Returns employees list after executing the 60-day inactivity check.
+   * Admins receive all roles; non-admin callers (e.g. managers) only receive manager and employee records.
    */
-  static async getEmployees(includeDeleted = false): Promise<IEmployee[]> {
+  static async getEmployees(includeDeleted = false, requesterRole?: string): Promise<IEmployee[]> {
     const col = await RRDb.getEmployeesCol();
 
     // 60-day inactivity sweep: automatically deactivate any active employee who has not logged in for 60+ days
@@ -28,6 +46,9 @@ export class RREmployeeService {
     const filter: Filter<IEmployee> = {};
     if (!includeDeleted) {
       filter.isDeleted = { $ne: true };
+    }
+    if (requesterRole !== 'admin') {
+      filter.role = { $in: ['manager', 'employee'] };
     }
     const list = await col.find(filter).toArray();
 
@@ -48,6 +69,12 @@ export class RREmployeeService {
     if (!data || typeof data !== 'object' || !data.firstName?.trim() || !data.lastName?.trim()) {
       throw new Error('Employee firstName and lastName are required.');
     }
+
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      data.role,
+      'Managers cannot register administrator accounts.',
+    );
 
     const col = await RRDb.getEmployeesCol();
 
@@ -122,6 +149,12 @@ export class RREmployeeService {
       throw new Error('Employee not found or has been deleted');
     }
 
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      emp.role,
+      'Managers cannot activate administrator accounts.',
+    );
+
     await col.updateOne(
       { id: empId },
       {
@@ -161,6 +194,12 @@ export class RREmployeeService {
     if (!emp) {
       throw new Error('Employee not found or has been deleted');
     }
+
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      emp.role,
+      'Managers cannot reset administrator passwords.',
+    );
 
     const tempPass =
       temporaryPassword && typeof temporaryPassword === 'string' && temporaryPassword.trim()
@@ -211,6 +250,17 @@ export class RREmployeeService {
     if (!emp || emp.isDeleted) {
       throw new Error('Employee not found or has been deleted');
     }
+
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      emp.role,
+      'Managers cannot modify administrator accounts.',
+    );
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      updateData['role'],
+      'Managers cannot assign administrator privileges.',
+    );
 
     delete updateData['_id'];
     delete updateData['id'];
@@ -276,6 +326,12 @@ export class RREmployeeService {
     if (!emp || emp.isDeleted) {
       throw new Error('Employee not found');
     }
+
+    assertNotManagerTargetingAdmin(
+      performedRole,
+      emp.role,
+      'Managers cannot delete administrator accounts.',
+    );
 
     await col.updateOne(
       { id: empId },
