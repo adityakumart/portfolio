@@ -360,6 +360,10 @@ export class RRNewBookingDialogComponent implements OnInit {
       paymentMode: ['Cash'],
       amountByUser: ['0'],
       status: ['active'],
+
+      // Customer communication & promotional consent
+      agreeBookingUpdates: [false, Validators.requiredTrue],
+      agreeFutureOffers: [false],
     });
 
     this.bookingFormGroup.get('depositType')?.valueChanges.subscribe((type) => {
@@ -707,6 +711,7 @@ export class RRNewBookingDialogComponent implements OnInit {
         renterDL: resv.renterDL,
         renterPhone: resv.renterPhone,
         renterAltPhone: resv.renterAltPhone || '',
+        renterEmail: resv.renterEmail || '',
         renterAddress: resv.renterAddress,
         guarFirstName: resv.guarFirstName,
         guarSecondName: resv.guarSecondName,
@@ -739,6 +744,8 @@ export class RRNewBookingDialogComponent implements OnInit {
         amountPaid: resv.amountPaid,
         pendingAmount: resv.pendingAmount,
         paymentMode: resv.paymentMode || 'Cash',
+        agreeBookingUpdates: Boolean(resv.agreeBookingUpdates),
+        agreeFutureOffers: Boolean(resv.agreeFutureOffers),
       });
       const selected = this.vehicles().find((v) => v.regNo === resv.vehicleRegNo);
       this.selectedVehicle.set(selected || null);
@@ -1196,6 +1203,8 @@ export class RRNewBookingDialogComponent implements OnInit {
         },
         bookedBy: currentUser?.id,
         bookedByName: currentUser ? `${currentUser.firstName} ${currentUser.lastName}`.trim() : undefined,
+        agreeBookingUpdates: Boolean(this.bookingFormGroup.get('agreeBookingUpdates')?.value),
+        agreeFutureOffers: Boolean(this.bookingFormGroup.get('agreeFutureOffers')?.value),
         sendWhatsAppNotification: sendWhatsApp,
       };
 
@@ -1240,6 +1249,7 @@ export class RRNewBookingDialogComponent implements OnInit {
       renterDL: val.renterDL || '____',
       renterPhone: val.renterPhone || '____',
       renterAltPhone: val.renterAltPhone || '____',
+      renterEmail: val.renterEmail || '',
       renterAddress: val.renterAddress || '____',
       guarFirstName: val.guarFirstName || '____',
       guarSecondName: val.guarSecondName || '____',
@@ -1258,6 +1268,8 @@ export class RRNewBookingDialogComponent implements OnInit {
       travelFrom: val.travelFrom || '____',
       travelTo: val.travelTo || '____',
       vehicleOdometerStart: val.vehicleOdometerStart || '____',
+      agreeBookingUpdates: Boolean(val.agreeBookingUpdates),
+      agreeFutureOffers: Boolean(val.agreeFutureOffers),
     };
   }
 
