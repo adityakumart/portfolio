@@ -71,11 +71,15 @@ export class RRVehicleController {
         id,
         req.body || {},
         req.userId || 'system',
-        req.userRole || 'admin',
+        req.userRole || 'employee',
       );
       res.json(updated);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Forbidden')) {
+        res.status(403).json({ error: 'Forbidden', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;

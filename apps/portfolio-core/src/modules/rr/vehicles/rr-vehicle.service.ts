@@ -486,6 +486,22 @@ export class RRVehicleService {
       throw new Error('Vehicle not found or has been deleted');
     }
 
+    const normalizedRole = String(performedRole || '').trim().toLowerCase();
+    const isManagerOrAdmin = normalizedRole === 'admin' || normalizedRole === 'manager';
+    const modifiesAvailabilityDate =
+      Object.prototype.hasOwnProperty.call(safeUpdate, 'availableBy') ||
+      Object.prototype.hasOwnProperty.call(safeUpdate, 'nextAvailableDate');
+    const isManagedStatus =
+      vehicle.status === 'maintenance' ||
+      vehicle.status === 'contract' ||
+      vehicle.status === 'in_contract';
+
+    if (!isManagerOrAdmin && (modifiesAvailabilityDate || isManagedStatus)) {
+      throw new Error(
+        'Forbidden: Only Managers and Administrators can update vehicle availability dates or In Service / In Contract vehicles.',
+      );
+    }
+
     delete safeUpdate['_id'];
     delete safeUpdate['regNo'];
     delete safeUpdate['createdAt'];
