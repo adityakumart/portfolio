@@ -658,6 +658,52 @@
           </div>
         </div>
 
+        <!-- Customer Communication & Consent -->
+        <div class="p-4 rounded-xl border border-border bg-card/60 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-border/40">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <ng-icon name="lucideCheckCircle2" class="text-primary"></ng-icon>
+              <span>Customer Communication &amp; Consent</span>
+            </h4>
+            <span class="text-[11px] text-muted-foreground">Selected options are included in the Rental Agreement</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-lg border border-border/70 bg-background/50">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  formControlName="agreeBookingUpdates"
+                  class="mt-0.5 rounded accent-primary h-4 w-4 cursor-pointer shrink-0"
+                />
+                <span class="text-xs text-foreground leading-relaxed">
+                  <span>I Agree to receive updates on the booking timings, pending payment intimations through what's app messages or text messages or email mentioned above</span>
+                  <span class="ml-1.5 text-[10px] text-destructive font-black uppercase">* Mandatory</span>
+                </span>
+              </label>
+              @if (bookingFormGroup.get('agreeBookingUpdates')?.invalid && bookingFormGroup.get('agreeBookingUpdates')?.touched) {
+                <span class="block text-xs text-destructive mt-1.5 pl-6">
+                  You must agree to receive booking updates and pending payment intimations before printing or creating the booking.
+                </span>
+              }
+            </div>
+
+            <div class="p-3 rounded-lg border border-border/70 bg-background/50">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  formControlName="agreeFutureOffers"
+                  class="mt-0.5 rounded accent-primary h-4 w-4 cursor-pointer shrink-0"
+                />
+                <span class="text-xs text-foreground leading-relaxed">
+                  <span>I agree to send offers in the future through what's app messages, text messages or email messages</span>
+                  <span class="ml-1.5 text-[10px] text-muted-foreground font-semibold">(Optional)</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <!-- 6. Attachments (Step 6) -->
         <div class="p-4 rounded-xl border border-border bg-card/60 space-y-4">
           <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-border/40">
