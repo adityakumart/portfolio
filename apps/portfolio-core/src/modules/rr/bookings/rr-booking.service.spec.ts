@@ -459,4 +459,75 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       );
     });
   });
+
+  describe('Customer communication & promotional consent flags', () => {
+    it('persists agreeBookingUpdates and agreeFutureOffers on createBooking', async () => {
+      const payload = {
+        ...createBaseBookingPayload(futurePickup, futureReturn),
+        agreeBookingUpdates: true,
+        agreeFutureOffers: false,
+      };
+
+      const created = await RRBookingService.createBooking(payload, 'RRA002', 'employee');
+      expect(created.agreeBookingUpdates).toBe(true);
+      expect(created.agreeFutureOffers).toBe(false);
+      expect(mockBookingsCol.insertOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agreeBookingUpdates: true,
+          agreeFutureOffers: false,
+        }),
+      );
+    });
+
+    it('rejects active createBooking when agreeBookingUpdates is explicitly false', async () => {
+      const payload = {
+        ...createBaseBookingPayload(futurePickup, futureReturn),
+        agreeBookingUpdates: false,
+        agreeFutureOffers: true,
+      };
+
+      await expect(
+        RRBookingService.createBooking(payload, 'RRA002', 'employee'),
+      ).rejects.toThrow(
+        'Mandatory booking updates and payment intimation agreement must be accepted.',
+      );
+      expect(mockBookingsCol.insertOne).not.toHaveBeenCalled();
+    });
+
+    it('persists consent flags when converting a reservation to active via updateBooking', async () => {
+      mockBookingsCol.findOne.mockResolvedValue({
+        id: 'RRB-RES-99',
+        vehicleRegNo: 'AP-05-AA-1234',
+        pickupDateTime: futurePickup,
+        returnDateTime: futureReturn,
+        status: 'reserved',
+        finalRentalAmount: '3000',
+        amountPaid: '500',
+        renterFirstName: 'Suresh',
+        renterSecondName: 'Varma',
+      });
+
+      await RRBookingService.updateBooking(
+        'RRB-RES-99',
+        {
+          status: 'active',
+          agreeBookingUpdates: true,
+          agreeFutureOffers: true,
+        },
+        'RRA002',
+        'employee',
+      );
+
+      expect(mockBookingsCol.updateOne).toHaveBeenCalledWith(
+        { id: 'RRB-RES-99' },
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            status: 'active',
+            agreeBookingUpdates: true,
+            agreeFutureOffers: true,
+          }),
+        }),
+      );
+    });
+  });
 });
