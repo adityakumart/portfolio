@@ -330,6 +330,12 @@ export interface IMaintenanceReleaseSweepResult {
   releasedRegNos: string[];
 }
 
+export interface IAdvanceActivationSweepResult {
+  activatedCount: number;
+  activatedBookingIds: string[];
+  updatedVehicleRegNos: string[];
+}
+
 export interface ICustomerIntimation {
   id: string;
   intimationType: 'delay' | 'extension' | 'route_change' | 'early_return' | 'emergency' | 'other' | string;
