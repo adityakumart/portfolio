@@ -119,6 +119,11 @@
             <p class="text-[11px] text-muted-foreground leading-snug">
               {{ item.triggerNote }}
             </p>
+            <div class="pt-0.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-muted/60 text-foreground/80 border border-border/60">
+                {{ item.placementBadge }}
+              </span>
+            </div>
           </div>
         }
       </div>
@@ -130,12 +135,17 @@
             <!-- Header of selected template -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
               <div>
-                <h3 class="text-base font-extrabold text-foreground">{{ tpl.name }}</h3>
-                <p class="text-xs text-muted-foreground">{{ tpl.description }}</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-base font-extrabold text-foreground">{{ tpl.name }}</h3>
+                  <span hlmBadge variant="outline" class="text-[10px] font-semibold text-primary border-primary/30 bg-primary/10">
+                    {{ selectedTemplateMeta.placementBadge }}
+                  </span>
+                </div>
+                <p class="text-xs text-muted-foreground mt-0.5">{{ tpl.description }}</p>
               </div>
 
               <div class="flex items-center gap-2">
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold" hlmTooltip="Requires matching Automated Trigger Rule in Tab 2 to also be enabled">
                   <input
                     type="checkbox"
                     [(ngModel)]="tpl.enabled"
@@ -159,13 +169,13 @@
 
             <!-- Target Dashboard Cards Multi-Select -->
             <div>
-              <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center justify-between mb-1.5 flex-wrap gap-1">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <ng-icon name="lucideLayoutGrid" class="text-xs text-primary"></ng-icon>
                   <span>Display in Dashboard Cards:</span>
                 </span>
                 <span class="text-[10px] text-muted-foreground font-medium">
-                  {{ (tpl.dashboardCards?.length || 0) }} card(s) selected (default: empty)
+                  {{ getSelectedBookingCardsCount(tpl) }} of {{ dashboardCardOptions.length }} booking card(s) selected
                 </span>
               </div>
               <div class="flex flex-wrap gap-1.5">
@@ -186,6 +196,9 @@
                   </button>
                 }
               </div>
+              <p class="text-[11px] text-muted-foreground mt-1.5">
+                Only booking-backed Dashboard cards (Active Bookings, Reserved Fleet, Pending Payments) render manual WhatsApp card actions. Lifecycle events (New Booking, Reserve, End Booking) send automatically on booking state transitions unless also pinned to a card.
+              </p>
             </div>
 
             <!-- Dynamic Placeholders Chips -->
@@ -258,7 +271,7 @@
           <span>Automated Background Dispatch Engine</span>
         </h3>
         <p class="text-xs text-muted-foreground">
-          The background scheduler runs every 5 minutes and evaluates active rentals and advance reservations against these time triggers.
+          The background scheduler runs every 5 minutes and evaluates active rentals and advance reservations against these time triggers. Automated dispatch requires both the rule below and the template's "Enable Auto Trigger" checkbox to be active.
         </p>
 
         <div class="space-y-3 pt-2 divide-y divide-border">

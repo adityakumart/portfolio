@@ -27,8 +27,6 @@ import {
   lucideCheck,
   lucideLayoutGrid,
   lucideKey,
-  lucideWrench,
-  lucideFileText,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/hel/sonner';
 import {
@@ -74,8 +72,6 @@ import { RRApiService } from '../../../../services/rr-api.service';
       lucideCheck,
       lucideLayoutGrid,
       lucideKey,
-      lucideWrench,
-      lucideFileText,
     }),
   ],
   templateUrl: './whatsapp-templates.component.html',
@@ -97,54 +93,80 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
   testPhone = signal<string>('');
   testMessage = signal<string>('Hello from RoadReady! This is a test WhatsApp notification.');
 
-  readonly templateTypes: { id: IRRWhatsAppTemplateId; label: string; icon: string; triggerNote: string }[] = [
+  readonly templateTypes: {
+    id: IRRWhatsAppTemplateId;
+    label: string;
+    icon: string;
+    placementBadge: string;
+    triggerNote: string;
+  }[] = [
     {
       id: 'new_booking',
       label: 'New Booking Confirmation',
       icon: 'lucideCar',
-      triggerNote: 'Auto-sent upon new booking creation',
+      placementBadge: 'On New Booking',
+      triggerNote: 'Auto-sent to customer mobile on successful new booking',
     },
     {
       id: 'active_reminder',
       label: 'Active Booking Return Reminder',
       icon: 'lucideClock',
-      triggerNote: 'Manual card action or auto-sent 4 hours before return',
+      placementBadge: 'Dashboard → Active Bookings',
+      triggerNote: 'Manual from Active Bookings card actions, or auto 4h before return',
     },
     {
       id: 'reserve_booking',
       label: 'Advance Reservation Confirmation',
       icon: 'lucideCalendarClock',
-      triggerNote: 'Auto-sent upon advance reservation creation',
+      placementBadge: 'On Advance Reserve',
+      triggerNote: 'Auto-sent to customer mobile on successful advance booking',
     },
     {
       id: 'reserve_intimation',
       label: 'Reserve Intimation (Pickup)',
       icon: 'lucideCalendarClock',
-      triggerNote: 'Manual card action or auto-sent 12h & 4h before pickup',
+      placementBadge: 'Dashboard → Reserved Fleet',
+      triggerNote: 'Manual from Reserved Fleet card actions, or auto 12h & 4h before pickup',
     },
     {
       id: 'pending_payment',
       label: 'Pending Amount Due Reminder',
       icon: 'lucideAlertTriangle',
-      triggerNote: 'Manual card action or auto-sent every 4h till return',
+      placementBadge: 'Dashboard → Pending Payments',
+      triggerNote: 'Manual from Pending Payments card actions, or auto every 4h till return',
     },
     {
       id: 'end_booking_invoice',
       label: 'End Booking Tax Invoice (24h Link)',
       icon: 'lucideReceipt',
-      triggerNote: 'Auto-sent on rental completion with 24h invoice link',
+      placementBadge: 'On End Booking (24h Invoice)',
+      triggerNote: 'Auto-sent on end booking with 24h invoice link (+ Invoice Viewer / History)',
     },
   ];
 
   readonly dashboardCardOptions: { key: IRRDashboardCardKey; label: string; icon: string }[] = [
-    { key: 'fleet', label: 'Total Fleet', icon: 'lucideCar' },
-    { key: 'available', label: 'Available', icon: 'lucideCheckCircle2' },
     { key: 'bookings', label: 'Active Bookings', icon: 'lucideKey' },
     { key: 'reserved', label: 'Reserved Fleet', icon: 'lucideCalendarClock' },
-    { key: 'maintenance', label: 'In Service', icon: 'lucideWrench' },
-    { key: 'contract', label: 'In-Contract', icon: 'lucideFileText' },
     { key: 'payments', label: 'Pending Payments', icon: 'lucideAlertTriangle' },
   ];
+
+  private readonly supportedBookingCardKeys = new Set<IRRDashboardCardKey>([
+    'bookings',
+    'reserved',
+    'payments',
+  ]);
+
+  getSelectedBookingCardsCount(tpl: IRRWhatsAppTemplate | null | undefined): number {
+    if (!tpl?.dashboardCards?.length) return 0;
+    return tpl.dashboardCards.filter((k) => this.supportedBookingCardKeys.has(k)).length;
+  }
+
+  get selectedTemplateMeta() {
+    return (
+      this.templateTypes.find((t) => t.id === this.selectedTemplateId()) ||
+      this.templateTypes[0]
+    );
+  }
 
   toggleDashboardCard(cardKey: IRRDashboardCardKey) {
     const tpl = this.currentTemplate;
@@ -185,7 +207,8 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
         if (this.config.templates) {
           for (const key of Object.keys(this.config.templates) as IRRWhatsAppTemplateId[]) {
             if (!this.config.templates[key].dashboardCards) {
-              this.config.templates[key].dashboardCards = [];
+              const fallbackCards = DEFAULT_RR_WHATSAPP_CONFIG.templates[key]?.dashboardCards || [];
+              this.config.templates[key].dashboardCards = [...fallbackCards];
             }
           }
         }
