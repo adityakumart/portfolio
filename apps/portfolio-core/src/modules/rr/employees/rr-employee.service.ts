@@ -35,8 +35,16 @@ export class RREmployeeService {
     await col.updateMany(
       {
         status: 'active',
-        lastLoginAt: { $lt: sixtyDaysAgo },
         isDeleted: { $ne: true },
+        $or: [
+          { lastLoginAt: { $lt: sixtyDaysAgo } },
+          {
+            $and: [
+              { $or: [{ lastLoginAt: null }, { lastLoginAt: { $exists: false } }] },
+              { createdAt: { $lt: sixtyDaysAgo } },
+            ],
+          },
+        ],
       },
       {
         $set: { status: 'deactivated', allowLogin: false },
@@ -155,16 +163,24 @@ export class RREmployeeService {
       'Managers cannot activate administrator accounts.',
     );
 
+    const shouldRequirePasswordSetup = emp.status !== 'active' || emp.allowLogin === false;
+    const activationUpdates: Record<string, unknown> = {
+      status: 'active',
+      allowLogin: true,
+      lastLoginAt: new Date().toISOString(),
+      lockoutUntil: null,
+      failedLoginAttempts: 0,
+    };
+    if (shouldRequirePasswordSetup) {
+      activationUpdates['mustChangePassword'] = true;
+      activationUpdates['isFirstLogin'] = true;
+      activationUpdates['passwordLastChangedAt'] = null;
+    }
+
     await col.updateOne(
       { id: empId },
       {
-        $set: {
-          status: 'active',
-          allowLogin: true,
-          lastLoginAt: new Date().toISOString(),
-          lockoutUntil: null,
-          failedLoginAttempts: 0,
-        },
+        $set: activationUpdates,
       },
     );
 
@@ -279,7 +295,12 @@ export class RREmployeeService {
     delete updateData['password'];
 
     if (updateData['allowLogin'] !== undefined && updateData['status'] === undefined) {
-      updateData['status'] = updateData['allowLogin'] ? 'active' : 'deactivated';
+      if (updateData['allowLogin']) {
+        updateData['status'] = 'active';
+      } else {
+        updateData['status'] =
+          emp.status === 'pending_activation' ? 'pending_activation' : 'deactivated';
+      }
     } else if (updateData['status'] !== undefined && updateData['allowLogin'] === undefined) {
       updateData['allowLogin'] = updateData['status'] === 'active';
     }
