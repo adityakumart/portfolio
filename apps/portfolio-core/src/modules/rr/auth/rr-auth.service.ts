@@ -6,6 +6,18 @@ import { IEmployee } from '../employees/rr-employee.model';
 import { checkInactivityAndStatus, calculatePasswordPolicy } from './rr-auth.policy';
 import { getJwtSecret } from '../../../common/config/security';
 
+function matchesDob(empDob: string | undefined, input: string): boolean {
+  if (!empDob || !input) return false;
+  const trimmed = input.trim();
+  if (empDob === trimmed) return true;
+  const ddmmyyyy = /^(\d{2})-(\d{2})-(\d{4})$/.exec(trimmed);
+  if (ddmmyyyy) {
+    const iso = `${ddmmyyyy[3]}-${ddmmyyyy[2]}-${ddmmyyyy[1]}`;
+    return empDob === iso;
+  }
+  return false;
+}
+
 export class RRAuthService {
   private static getJwtSecret(): string {
     return getJwtSecret();
@@ -153,8 +165,7 @@ export class RRAuthService {
             emp.isFirstLogin === true || emp.mustChangePassword === true;
           if (
             (emp.role !== 'admin' || isInitialLogin) &&
-            emp.dob &&
-            emp.dob === validPassword
+            matchesDob(emp.dob, validPassword)
           ) {
             // Permitted fallback
           } else {
@@ -162,7 +173,7 @@ export class RRAuthService {
           }
         }
       } else {
-        if (emp.dob !== validPassword) {
+        if (!matchesDob(emp.dob, validPassword)) {
           return await handleFailedLogin(emp, 'Invalid password');
         }
       }
@@ -218,7 +229,7 @@ export class RRAuthService {
         };
       }
 
-      let isDobValid = emp.dob === validDob;
+      let isDobValid = matchesDob(emp.dob, validDob);
       if (!isDobValid && emp.passwordHash) {
         isDobValid = await bcrypt.compare(validDob, emp.passwordHash);
       }
@@ -268,11 +279,11 @@ export class RRAuthService {
       if (emp.passwordHash) {
         const isMatch = await bcrypt.compare(candidate, emp.passwordHash);
         if (isMatch) return true;
-        if (emp.role !== 'admin' && emp.dob && emp.dob === candidate) {
+        if ((emp.role !== 'admin' || isMandatoryChange) && matchesDob(emp.dob, candidate)) {
           return true;
         }
         return false;
-      } else if (emp.dob && emp.dob === candidate) {
+      } else if (matchesDob(emp.dob, candidate)) {
         return true;
       }
       return false;
@@ -302,7 +313,7 @@ export class RRAuthService {
       }
     }
 
-    if (emp.dob && newPassword.trim() === emp.dob) {
+    if (matchesDob(emp.dob, newPassword)) {
       return {
         status: 400,
         data: { error: 'Bad Request', message: 'New password cannot be your Date of Birth.' },
@@ -392,6 +403,18 @@ export class RRAuthService {
 
     const statusCheck = checkInactivityAndStatus(emp);
     if (statusCheck.error) {
+      if (statusCheck.isDeactivatedDueToInactivity) {
+        await empCol.updateOne(
+          { id: emp.id },
+          { $set: { status: 'deactivated', allowLogin: false } },
+        );
+        RRLogService.logActivity(
+          'Account Deactivated',
+          emp.id,
+          emp.role,
+          `Account automatically deactivated due to 60+ days of login inactivity.`,
+        ).catch(() => {});
+      }
       return {
         status: statusCheck.status || 403,
         data: { error: 'Forbidden', message: statusCheck.error },

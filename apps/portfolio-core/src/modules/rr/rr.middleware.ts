@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import * as jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../../common/config/security';
 import { RRDb } from './common/rr-db.util';
+import { checkInactivityAndStatus } from './auth/rr-auth.policy';
+import { RRLogService } from './logs/rr-log.service';
 
 export interface IRRRequestUser {
   id: string;
@@ -58,10 +60,31 @@ export async function authenticateRRToken(
       return;
     }
 
-    if (!emp.allowLogin) {
+    if (!emp.allowLogin || emp.status === 'deactivated' || emp.status === 'pending_activation') {
       res.status(403).json({
         error: 'Forbidden',
-        message: 'Account access has been revoked by an administrator.',
+        message: 'Account access has been revoked or is pending activation by an administrator.',
+      });
+      return;
+    }
+
+    const statusCheck = checkInactivityAndStatus(emp);
+    if (statusCheck.error) {
+      if (statusCheck.isDeactivatedDueToInactivity) {
+        await empCol.updateOne(
+          { id: emp.id },
+          { $set: { status: 'deactivated', allowLogin: false } },
+        );
+        RRLogService.logActivity(
+          'Account Deactivated',
+          emp.id,
+          emp.role,
+          `Account automatically deactivated due to 60+ days of login inactivity.`,
+        ).catch(() => {});
+      }
+      res.status(statusCheck.status || 403).json({
+        error: 'Forbidden',
+        message: statusCheck.error,
       });
       return;
     }
