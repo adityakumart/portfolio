@@ -435,6 +435,22 @@ export const MOCK_EMPLOYEES: IEmployee[] = [
     role: 'employee',
     createdAt: '2026-10-10T00:00:00.000Z',
   },
+  {
+    _id: 'emp-4',
+    id: 'RRA004',
+    firstName: 'Operations',
+    lastName: 'Manager',
+    dob: '1989-08-22',
+    phone: '9800000004',
+    email: 'manager@fleetops.local',
+    aadhar: '445566778899',
+    dl: 'DL-MGR-004',
+    address: 'Operations Desk, Central Hub',
+    allowLogin: true,
+    status: 'active',
+    role: 'manager',
+    createdAt: '2024-04-01T00:00:00.000Z',
+  },
 ];
 
 export const MOCK_LOGS: ILogsResponse = {

@@ -42,6 +42,29 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     await expect(table.getByText('Desk Agent').first()).toBeVisible();
     await expect(table.getByRole('cell', { name: /^employee$/i }).first()).toBeVisible();
     await expect(table.getByText('9800000002').first()).toBeVisible();
+
+    // Record 4: Operations Manager
+    await expect(table.getByText('RRA004').first()).toBeVisible();
+    await expect(table.getByText('Operations Manager').first()).toBeVisible();
+    await expect(table.getByRole('cell', { name: /^manager$/i }).first()).toBeVisible();
+    await expect(table.getByText('9800000004').first()).toBeVisible();
+
+    // Admin sees all staff records including admin, manager, and employees
+    await expect(page.getByText('Showing 4 of 4 employees')).toBeVisible();
+  });
+
+  test('should allow admin to select all roles including System Administrator in registration modal', async ({ page }) => {
+    await page.getByRole('button', { name: 'Register New Employee' }).click();
+
+    const dialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+
+    const roleSelect = dialog.locator('select[formcontrolname="role"]');
+    await expect(roleSelect.locator('option[value="employee"]')).toBeAttached();
+    await expect(roleSelect.locator('option[value="manager"]')).toBeAttached();
+    await expect(roleSelect.locator('option[value="admin"]')).toBeAttached();
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('should open employee registration modal on clicking Register New Employee', async ({ page }) => {
@@ -175,7 +198,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     await resetDialog.getByRole('button', { name: 'Done' }).click();
   });
 
-  test('should allow manager role to access Staff Registry and register new staff', async ({ page }) => {
+  test('should allow manager role to access Staff Registry, display only manager and employees, and exclude admin', async ({ page }) => {
     await setupRRRouteMocks(page);
     await injectRRSession(page, { user: MOCK_MANAGER_USER });
     await page.goto('/user/rr/employee/list');
@@ -183,5 +206,33 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
 
     await expect(page.getByRole('heading', { name: 'Staff Registry' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Register New Employee' })).toBeVisible();
+
+    const table = page.locator('table[hlmTable]');
+    await expect(table).toBeVisible({ timeout: 15000 });
+
+    // Manager and employees must be visible
+    await expect(table.getByText('RRA002').first()).toBeVisible();
+    await expect(table.getByText('Desk Agent').first()).toBeVisible();
+    await expect(table.getByText('RRA003').first()).toBeVisible();
+    await expect(table.getByText('New Staff').first()).toBeVisible();
+    await expect(table.getByText('RRA004').first()).toBeVisible();
+    await expect(table.getByText('Operations Manager').first()).toBeVisible();
+
+    // Admin must be excluded from manager view
+    await expect(table.getByText('RRA001')).toHaveCount(0);
+    await expect(table.getByText('Admin Operator')).toHaveCount(0);
+    await expect(page.getByText('Showing 3 of 3 employees')).toBeVisible();
+
+    // Role dropdown for manager must exclude System Administrator
+    await page.getByRole('button', { name: 'Register New Employee' }).click();
+    const dialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+
+    const roleSelect = dialog.locator('select[formcontrolname="role"]');
+    await expect(roleSelect.locator('option[value="employee"]')).toBeAttached();
+    await expect(roleSelect.locator('option[value="manager"]')).toBeAttached();
+    await expect(roleSelect.locator('option[value="admin"]')).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 });
