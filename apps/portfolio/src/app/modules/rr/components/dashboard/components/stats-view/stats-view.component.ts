@@ -44,6 +44,7 @@ import {
 } from '@ng-icons/lucide';
 import { Router, RouterLink } from '@angular/router';
 import { HlmDialogService } from '@spartan-ng/hel/dialog';
+import { toast } from '@spartan-ng/hel/sonner';
 import { IVehicle, IBooking, IRRDashboardStats, ILog, IRRWhatsAppTemplateId, IRRWhatsAppConfig, IRRDashboardCardKey, IVehiclePricing } from '@portfolio/shared-types';
 import { RRInvoicePdfService } from '../../../../services/rr-invoice-pdf.service';
 import {
@@ -588,7 +589,12 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
     if (event && typeof event.stopPropagation === 'function') {
       event.stopPropagation();
     }
-    if (vehicle?.status !== 'maintenance') {
+    if (!this.isManagerOrAdmin()) {
+      toast.error('Only Managers and Administrators can update vehicle availability dates.');
+      return;
+    }
+    const status = vehicle?.status;
+    if (status !== 'maintenance' && status !== 'contract' && status !== 'in_contract') {
       return;
     }
     const ref = this.dialog.open(RRUpdateVehicleAvailabilityDialogComponent, {
