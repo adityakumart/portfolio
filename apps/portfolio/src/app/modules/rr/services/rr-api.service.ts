@@ -66,6 +66,7 @@ import {
   RR_FEEDBACK_ISSUE_TYPES,
   ICloseAdvanceBookingPayload,
   IAutoCloseSweepResult,
+  IAdvanceActivationSweepResult,
   IMaintenanceReleaseSweepResult,
   IRRWhatsAppConfig,
   IRRWhatsAppTemplate,
@@ -127,6 +128,7 @@ export type {
   IRRFeedbackStats,
   ICloseAdvanceBookingPayload,
   IAutoCloseSweepResult,
+  IAdvanceActivationSweepResult,
   IMaintenanceReleaseSweepResult,
 };
 export { DEFAULT_RR_HOMEPAGE_CONTENT, RR_FEEDBACK_STATUSES, RR_FEEDBACK_PAGES, RR_FEEDBACK_ISSUE_TYPES };
@@ -1087,6 +1089,24 @@ export class RRApiService {
     return firstValueFrom(
       this.http.post<{ success: boolean; message: string; result: IAutoCloseSweepResult }>(
         `${this.baseUrl}/bookings/advance/auto-close`,
+        {},
+        { headers: this.getHeaders() }
+      )
+    );
+  }
+
+  async triggerActivateDueAdvanceBookings(): Promise<{
+    success: boolean;
+    message: string;
+    result: IAdvanceActivationSweepResult;
+  }> {
+    return firstValueFrom(
+      this.http.post<{
+        success: boolean;
+        message: string;
+        result: IAdvanceActivationSweepResult;
+      }>(
+        `${this.baseUrl}/bookings/advance/activate-due`,
         {},
         { headers: this.getHeaders() }
       )
