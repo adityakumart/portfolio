@@ -141,11 +141,19 @@ export class RRBookingController {
         res.status(403).json({ error: 'Forbidden', message: msg });
         return;
       }
-      if (msg.includes('Invalid pickupDateTime')) {
+      if (
+        msg.includes('Invalid pickupDateTime') ||
+        msg.includes('agreement must be accepted')
+      ) {
         res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
-      if (msg.includes('required') || msg.includes('must be after') || msg.includes('Invalid pickupDateTime')) {
+      if (
+        msg.includes('required') ||
+        msg.includes('must be after') ||
+        msg.includes('Invalid pickupDateTime') ||
+        msg.includes('agreement must be accepted')
+      ) {
         res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
@@ -250,7 +258,10 @@ export class RRBookingController {
         res.status(403).json({ error: 'Forbidden', message: msg });
         return;
       }
-      if (msg.includes('Invalid pickupDateTime')) {
+      if (
+        msg.includes('Invalid pickupDateTime') ||
+        msg.includes('agreement must be accepted')
+      ) {
         res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
