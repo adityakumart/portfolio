@@ -129,6 +129,9 @@ export class RRBookingService {
     try {
       const bookingCol = await RRDb.getBookingsCol();
       const vehCol = await RRDb.getVehiclesCol();
+      if (!bookingCol || !vehCol) {
+        return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+      }
 
       const nowMs = referenceDate.getTime();
       const twoHoursAgoMs = nowMs - 2 * 60 * 60 * 1000;
@@ -276,6 +279,9 @@ export class RRBookingService {
 
       const bookingCol = await RRDb.getBookingsCol();
       const vehCol = await RRDb.getVehiclesCol();
+      if (!bookingCol || !vehCol) {
+        return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+      }
 
       const nowMs = referenceDate.getTime();
       const nowIso = referenceDate.toISOString();
@@ -404,8 +410,8 @@ export class RRBookingService {
       (typeof statusParam === 'string' &&
         (statusParam.includes('reserved') || statusParam.includes('cancelled')))
     ) {
-      await this.autoCloseIdleAdvanceBookings().catch((err) =>
-        console.error('[AutoCloseSweep] Failed to auto-close idle advance bookings:', err),
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed to sweep due advance bookings:', err),
       );
     }
 

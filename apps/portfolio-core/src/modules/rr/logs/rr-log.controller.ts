@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { IRRRequest } from '../rr.middleware';
 import { RRLogService } from './rr-log.service';
 import { RRVehicleService } from '../vehicles/rr-vehicle.service';
+import { RRBookingService } from '../bookings/rr-booking.service';
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -29,6 +30,9 @@ export class RRLogController {
   static async getDashboardStats(req: IRRRequest, res: Response): Promise<void> {
     try {
       await RRVehicleService.releaseDueMaintenanceVehicles();
+      await RRBookingService.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed during getDashboardStats:', err),
+      );
       const stats = await RRLogService.getDashboardStats();
       res.json(stats);
     } catch (err: unknown) {

@@ -47,6 +47,19 @@ export class RRBookingController {
     }
   }
 
+  static async activateDueAdvance(req: IRRRequest, res: Response): Promise<void> {
+    try {
+      const result = await RRBookingService.activateDueAdvanceBookings();
+      res.json({
+        success: true,
+        message: `Advance activation sweep executed. Activated ${result.activatedCount} vehicle(s) to in_booking.`,
+        result,
+      });
+    } catch (err: unknown) {
+      res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });
+    }
+  }
+
   static async getBookings(req: IRRRequest, res: Response): Promise<void> {
     try {
       const {

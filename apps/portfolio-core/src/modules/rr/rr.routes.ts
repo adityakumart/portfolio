@@ -17,6 +17,7 @@ import { RRSeedService } from './common/rr-seed.service';
 import { BillingService } from './customers/billing.service';
 import { RRNotificationSchedulerService } from './whatsapp/rr-notification-scheduler.service';
 import { RRVehicleService } from './vehicles/rr-vehicle.service';
+import { RRBookingService } from './bookings/rr-booking.service';
 
 const rrRouter = Router();
 
@@ -28,6 +29,8 @@ BillingService.seedInitialRegularCustomers();
 RRNotificationSchedulerService.startScheduler();
 // Start background automated In-Service vehicle release batch (runs once daily after 12:00 AM IST)
 RRVehicleService.startMaintenanceReleaseBatch();
+// Start background scheduled advance booking activation sweep (transitions due vehicles to in_booking)
+RRBookingService.startAdvanceActivationBatch();
 
 // Unauthenticated public portal endpoints
 rrRouter.use('/public', rrPublicRouter);
