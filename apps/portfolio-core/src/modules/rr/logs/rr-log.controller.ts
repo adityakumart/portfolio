@@ -19,7 +19,7 @@ export class RRLogController {
         page: page !== undefined ? Number(page) : undefined,
         limit: limit !== undefined ? Number(limit) : undefined,
         search: typeof search === 'string' ? search : undefined,
-        all: all === 'true' ? 'true' : undefined,
+        all: all === 'true' || all === '1' ? 'true' : undefined,
       });
       res.json(result);
     } catch (err: unknown) {
