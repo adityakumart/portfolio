@@ -679,8 +679,20 @@ export class RRBookingService {
     const cleanBookingData = { ...rawPayload };
     delete cleanBookingData.sendWhatsAppNotification;
 
+    if (!isAdvanceReservation && cleanBookingData.agreeBookingUpdates === false) {
+      throw new Error(
+        'Mandatory booking updates and payment intimation agreement must be accepted.',
+      );
+    }
+
     const newBooking: IBooking = {
       ...cleanBookingData,
+      ...(cleanBookingData.agreeBookingUpdates !== undefined
+        ? { agreeBookingUpdates: Boolean(cleanBookingData.agreeBookingUpdates) }
+        : {}),
+      ...(cleanBookingData.agreeFutureOffers !== undefined
+        ? { agreeFutureOffers: Boolean(cleanBookingData.agreeFutureOffers) }
+        : {}),
       id: bookingId,
       status: isAdvanceReservation ? 'reserved' : cleanBookingData.status || 'active',
       bookedBy: userId,
@@ -1022,6 +1034,15 @@ export class RRBookingService {
     }
 
     const isClosing = updateData['status'] === 'completed' || updateData['status'] === 'cancelled';
+    if (
+      !isClosing &&
+      (updateData['status'] === 'active' || booking.status === 'active') &&
+      updateData['agreeBookingUpdates'] === false
+    ) {
+      throw new Error(
+        'Mandatory booking updates and payment intimation agreement must be accepted.',
+      );
+    }
     let enderName: string | undefined = undefined;
     let enderRole: string | undefined = undefined;
     if (isClosing) {
@@ -1031,6 +1052,12 @@ export class RRBookingService {
     }
 
     const setDoc: Record<string, unknown> = { ...updateData };
+    if ('agreeBookingUpdates' in updateData) {
+      setDoc['agreeBookingUpdates'] = Boolean(updateData['agreeBookingUpdates']);
+    }
+    if ('agreeFutureOffers' in updateData) {
+      setDoc['agreeFutureOffers'] = Boolean(updateData['agreeFutureOffers']);
+    }
     if (isClosing) {
       setDoc['endedAt'] = updateData['endedAt'] || new Date().toISOString();
       setDoc['endedBy'] = userId;
