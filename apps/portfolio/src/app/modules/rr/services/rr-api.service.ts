@@ -1520,6 +1520,8 @@ export class RRApiService {
     customerName: string;
     invoiceLink?: string;
     provider: string;
+    autoSendEnabled?: boolean;
+    templateEnabled?: boolean;
   }> {
     let params = new HttpParams().set('templateType', templateType);
     if (customText) {
@@ -1537,6 +1539,8 @@ export class RRApiService {
         customerName: string;
         invoiceLink?: string;
         provider: string;
+        autoSendEnabled?: boolean;
+        templateEnabled?: boolean;
       }>(`${this.baseUrl}/bookings/${bookingId}/whatsapp/preview`, {
         headers: this.getHeaders(),
         params,

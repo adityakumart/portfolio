@@ -47,7 +47,7 @@ import {
   RRWhatsAppPreviewDialogComponent,
   AadharVisiblePipe,
   IRRCardWhatsAppAction,
-  resolveCardWhatsAppActions,
+  resolveActiveBookingTabWhatsAppActions,
 } from '../../../../shared';
 import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe';
 
@@ -327,12 +327,7 @@ export class RRBookingListComponent implements OnInit, OnDestroy {
   }
 
   getBookingWhatsAppActions(booking: IBooking): IRRCardWhatsAppAction[] {
-    const hasPending = Number(booking.pendingAmount || 0) > 0;
-    return resolveCardWhatsAppActions(
-      this.whatsappConfig(),
-      hasPending ? 'payments' : 'bookings',
-      [hasPending ? 'pending_payment' : 'active_reminder'],
-    );
+    return resolveActiveBookingTabWhatsAppActions(this.whatsappConfig(), booking);
   }
 
   openWhatsAppModal(booking: IBooking, templateType: IRRWhatsAppTemplateId = 'active_reminder') {

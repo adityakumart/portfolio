@@ -91,6 +91,29 @@ export class RRWhatsAppPreviewDialogComponent implements OnInit {
     { id: 'end_booking_invoice', label: 'Tax Invoice (24h Link)', icon: 'lucideReceipt' },
   ];
 
+  get visibleTemplates(): { id: IRRWhatsAppTemplateId; label: string; icon: string }[] {
+    const status = this.booking?.status;
+    const activeId = this.selectedTemplate();
+    const hasPending = Number(this.booking?.pendingAmount || 0) > 0;
+
+    let allowedIds: IRRWhatsAppTemplateId[];
+    if (status === 'reserved') {
+      allowedIds = ['reserve_intimation', 'reserve_booking'];
+    } else if (status === 'completed') {
+      allowedIds = ['end_booking_invoice'];
+    } else if (status === 'active') {
+      allowedIds = hasPending
+        ? ['active_reminder', 'pending_payment', 'new_booking']
+        : ['active_reminder', 'new_booking'];
+    } else {
+      allowedIds = this.availableTemplates.map((t) => t.id);
+    }
+
+    const allowedSet = new Set<IRRWhatsAppTemplateId>(allowedIds);
+    allowedSet.add(activeId);
+    return this.availableTemplates.filter((t) => allowedSet.has(t.id));
+  }
+
   ngOnInit() {
     if (this.data?.booking) {
       this.booking = this.data.booking;
