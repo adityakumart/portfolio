@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
@@ -12,7 +13,6 @@ import {
   lucideX,
   lucideSave,
   lucideFileText,
-  lucideAlertTriangle,
   lucideEye,
   lucideDownload,
   lucideChevronDown,
@@ -54,7 +54,6 @@ export interface ModifyBookingDialogContext {
       lucideX,
       lucideSave,
       lucideFileText,
-      lucideAlertTriangle,
       lucideEye,
       lucideDownload,
       lucideChevronDown,
@@ -71,6 +70,7 @@ export class RRModifyBookingDialogComponent implements OnInit {
   private rrApi = inject(RRApiService);
   private fb = inject(FormBuilder);
   private invoicePdf = inject(RRInvoicePdfService);
+  private destroyRef = inject(DestroyRef);
 
   modifyBookingFormGroup!: FormGroup;
   deleteBookingFormGroup!: FormGroup;
@@ -79,6 +79,8 @@ export class RRModifyBookingDialogComponent implements OnInit {
   isSubmitting = signal(false);
   showDeleteSection = signal(false);
   isDeleting = signal(false);
+  hasFormChanges = signal(false);
+  private initialFormSnapshot = '';
 
   // Role & Backdated Booking Restriction State
   currentUser = computed(() => this.rrApi.currentUser());
@@ -130,6 +132,12 @@ export class RRModifyBookingDialogComponent implements OnInit {
       pendingAmount: ['0'],
       totalKmLimit: ['0'],
     });
+
+    this.modifyBookingFormGroup.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.syncFormChangesState();
+      });
   }
 
   private initDeleteForm() {
@@ -168,6 +176,41 @@ export class RRModifyBookingDialogComponent implements OnInit {
       totalKmLimit: booking.totalKmLimit,
     });
     this.recalculateModifyFinalAmount();
+    this.initialFormSnapshot = this.getNormalizedFormSnapshot();
+    this.hasFormChanges.set(false);
+  }
+
+  private getNormalizedFormSnapshot(): string {
+    const raw = this.modifyBookingFormGroup.getRawValue();
+    return JSON.stringify({
+      pickupDateTime: String(raw['pickupDateTime'] ?? ''),
+      durationDays: String(raw['durationDays'] ?? '0'),
+      durationHours: String(raw['durationHours'] ?? '0'),
+      returnDateTime: String(raw['returnDateTime'] ?? ''),
+      totalRentalAmount: String(raw['totalRentalAmount'] ?? '0'),
+      discount:
+        raw['discount'] === null || raw['discount'] === undefined
+          ? ''
+          : String(raw['discount']),
+      discountType: String(raw['discountType'] ?? 'none'),
+      finalRentalAmount: String(raw['finalRentalAmount'] ?? '0'),
+      amountPaid:
+        raw['amountPaid'] === null || raw['amountPaid'] === undefined
+          ? ''
+          : String(raw['amountPaid']),
+      pendingAmount: String(raw['pendingAmount'] ?? '0'),
+      totalKmLimit: String(raw['totalKmLimit'] ?? '0'),
+    });
+  }
+
+  private syncFormChangesState() {
+    if (!this.initialFormSnapshot) {
+      this.hasFormChanges.set(false);
+      return;
+    }
+    this.hasFormChanges.set(
+      this.getNormalizedFormSnapshot() !== this.initialFormSnapshot
+    );
   }
 
   async loadVehicles() {
@@ -328,8 +371,11 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
     const discountVal =
       Number(this.modifyBookingFormGroup.get('discount')?.value) || 0;
+    const paidVal = this.modifyBookingFormGroup.get('amountPaid')?.value;
     const paid =
-      Number(this.modifyBookingFormGroup.get('amountPaid')?.value) || 0;
+      paidVal !== null && paidVal !== '' && !isNaN(Number(paidVal))
+        ? Number(paidVal)
+        : 0;
 
     let finalRent = total;
     if (discountVal > 0 && discountType !== 'none') {
@@ -344,7 +390,7 @@ export class RRModifyBookingDialogComponent implements OnInit {
     this.modifyBookingFormGroup.patchValue(
       {
         finalRentalAmount: String(finalRent),
-        pendingAmount: String(finalRent - paid),
+        pendingAmount: String(Math.max(0, finalRent - paid)),
       },
       { emitEvent: false }
     );
@@ -370,12 +416,18 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
     const paidCtrl = this.modifyBookingFormGroup.get('amountPaid');
     paidCtrl?.clearValidators();
-    paidCtrl?.setValidators([Validators.required, Validators.min(0)]);
+    paidCtrl?.setValidators([
+      Validators.required,
+      Validators.min(0),
+      Validators.max(finalRent),
+    ]);
     paidCtrl?.updateValueAndValidity({ emitEvent: false });
+    this.modifyBookingFormGroup.updateValueAndValidity({ emitEvent: false });
+    this.syncFormChangesState();
   }
 
   async submitModifyBooking() {
-    if (this.modifyBookingFormGroup.invalid) return;
+    if (this.modifyBookingFormGroup.invalid || !this.hasFormChanges()) return;
 
     try {
       this.isSubmitting.set(true);
