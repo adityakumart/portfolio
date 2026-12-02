@@ -21,7 +21,7 @@ export class RRWhatsAppController {
 
   static async saveConfig(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const updated = await RRWhatsAppService.saveConfig(req.body, req.userId || 'admin');
+      const updated = await RRWhatsAppService.saveConfig(req.body || {}, req.userId || 'admin');
       await RRLogService.logActivity(
         'UPDATE_WHATSAPP_CONFIG',
         req.userId,
@@ -36,7 +36,7 @@ export class RRWhatsAppController {
 
   static async testDispatch(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const { phone, message } = req.body;
+      const { phone, message } = req.body || {};
       if (!phone || !message) {
         res.status(400).json({ error: 'Bad Request', message: 'Phone number and message text are required.' });
         return;

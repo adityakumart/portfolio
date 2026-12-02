@@ -21,13 +21,17 @@ export class RREmployeeController {
   static async createEmployee(req: IRRRequest, res: Response): Promise<void> {
     try {
       const newEmployee = await RREmployeeService.createEmployee(
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
       res.status(201).json(newEmployee);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('required')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('already exists') || msg.includes('duplicate')) {
         res.status(409).json({ error: 'Conflict', message: msg });
         return;
@@ -84,7 +88,7 @@ export class RREmployeeController {
       const id = String(req.params['id'] || '');
       const updated = await RREmployeeService.updateEmployee(
         id,
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
@@ -110,6 +114,10 @@ export class RREmployeeController {
       res.json({ success: true, message: 'Employee deactivated successfully' });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('cannot delete your own')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;

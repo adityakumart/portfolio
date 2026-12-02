@@ -293,6 +293,10 @@ export class RRBookingService {
     userRole = 'employee',
     clientBaseUrl?: string,
   ): Promise<IBooking> {
+    if (!bookingData || typeof bookingData !== 'object' || !bookingData.vehicleRegNo) {
+      throw new Error('vehicleRegNo is required.');
+    }
+
     const bookingCol = await RRDb.getBookingsCol();
     const vehCol = await RRDb.getVehiclesCol();
     const empCol = await RRDb.getEmployeesCol();
@@ -607,14 +611,15 @@ export class RRBookingService {
       );
     }
 
-    const closeReason = body.closeReason || 'Customer requested cancellation';
+    const safeBody = body || {};
+    const closeReason = safeBody.closeReason || 'Customer requested cancellation';
     const isAdvanceReturned =
-      body.isAdvanceReturned === true || body.isAdvanceReturned === 'true';
+      safeBody.isAdvanceReturned === true || safeBody.isAdvanceReturned === 'true';
     const advanceReturnAmount = isAdvanceReturned
-      ? String(body.advanceReturnAmount ?? booking.amountPaid ?? '0')
+      ? String(safeBody.advanceReturnAmount ?? booking.amountPaid ?? '0')
       : '0';
     const advanceReturnMode = isAdvanceReturned
-      ? body.advanceReturnMode || 'Original method'
+      ? safeBody.advanceReturnMode || 'Original method'
       : null;
 
     let closerName = 'Administrator';
@@ -647,6 +652,8 @@ export class RRBookingService {
           isAdvanceReturned,
           advanceReturnAmount,
           advanceReturnMode,
+          returnAmount: isAdvanceReturned ? advanceReturnAmount : null,
+          returnAmountMode: advanceReturnMode,
           updatedAt: new Date().toISOString(),
         },
       },
@@ -908,7 +915,7 @@ export class RRBookingService {
     userId = 'STAFF',
     userRole = 'employee',
   ): Promise<{ intimation: ICustomerIntimation; booking: IBooking }> {
-    const { intimationType, notes, expectedReturnDateTime } = body;
+    const { intimationType, notes, expectedReturnDateTime } = body || {};
 
     if (!intimationType || !notes) {
       throw new Error('intimationType and notes are required.');

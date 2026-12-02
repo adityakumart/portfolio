@@ -10,7 +10,7 @@ function getErrorMessage(err: unknown): string {
 export class RRAuthController {
   static async login(req: Request, res: Response): Promise<void> {
     try {
-      const result = await RRAuthService.login(req.body);
+      const result = await RRAuthService.login(req.body || {});
       res.status(result.status).json(result.data);
     } catch (err: unknown) {
       res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });
@@ -19,7 +19,7 @@ export class RRAuthController {
 
   static async changePassword(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const result = await RRAuthService.changePassword(req.userId!, req.body);
+      const result = await RRAuthService.changePassword(req.userId!, req.body?.currentPassword, req.body?.newPassword);
       res.status(result.status).json(result.data);
     } catch (err: unknown) {
       res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });

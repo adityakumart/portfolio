@@ -23,7 +23,7 @@ export class RRFeedbackService {
     staffId: string,
     userRoleInput?: string,
   ): Promise<IRRFeedback> {
-    const { page, issueType, description, imageUrl, imageKey, imageOriginalName } = payload;
+    const { page, issueType, description, imageUrl, imageKey, imageOriginalName } = payload || {};
 
     const validPages = RR_FEEDBACK_PAGES.map((p) => p.value);
     if (!page || !validPages.includes(page as RRFeedbackPage)) {
@@ -176,7 +176,7 @@ export class RRFeedbackService {
     staffId: string,
     userRole = 'admin',
   ): Promise<IRRFeedback> {
-    const { status, adminNotes } = payload;
+    const { status, adminNotes } = payload || {};
     const validStatuses: RRFeedbackStatus[] = [
       'open',
       'in-progress',

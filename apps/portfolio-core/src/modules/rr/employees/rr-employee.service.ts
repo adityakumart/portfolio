@@ -45,6 +45,10 @@ export class RREmployeeService {
     performedBy = 'admin',
     performedRole = 'admin',
   ): Promise<IEmployee> {
+    if (!data || typeof data !== 'object' || !data.firstName?.trim() || !data.lastName?.trim()) {
+      throw new Error('Employee firstName and lastName are required.');
+    }
+
     const col = await RRDb.getEmployeesCol();
 
     const duplicate = await col.findOne({

@@ -90,7 +90,7 @@ export class RRAnnouncementService {
     userRole = 'admin',
   ): Promise<IRRAnnouncementItem> {
     const announcementsCol = await RRDb.getAnnouncementsCol();
-    const { title, description, category } = body;
+    const { title, description, category } = body || {};
 
     if (!title || !description || !category) {
       throw new Error('Title, description, and category are required');

@@ -21,7 +21,7 @@ export class RRCustomerController {
   static async createCustomer(req: IRRRequest, res: Response): Promise<void> {
     try {
       const result = await RRCustomerService.createCustomer(
-        req.body as ICreateCustomerDTO,
+        (req.body || {}) as ICreateCustomerDTO,
         req.userId,
         req.userRole,
       );
@@ -33,7 +33,12 @@ export class RRCustomerController {
         res.status(400).json({ error: 'Validation Error', message: msg });
         return;
       }
-      if (msg.includes('Conflict') || msg.includes('already in use') || msg.includes('already exists')) {
+      if (
+        msg.includes('Conflict') ||
+        msg.includes('already in use') ||
+        msg.includes('already exists') ||
+        msg.includes('already registered')
+      ) {
         res.status(409).json({ error: 'Conflict', message: msg });
         return;
       }
@@ -117,7 +122,7 @@ export class RRCustomerController {
       await connectMongoose();
       const rawId = req.params['id'];
       const id = String(Array.isArray(rawId) ? rawId[0] : rawId || '');
-      const body = req.body as IUpdateCustomerDTO;
+      const body = (req.body || {}) as IUpdateCustomerDTO;
 
       const isMongoId = /^[0-9a-fA-F]{24}$/.test(id);
       const customer = await RegularCustomer.findOne({
