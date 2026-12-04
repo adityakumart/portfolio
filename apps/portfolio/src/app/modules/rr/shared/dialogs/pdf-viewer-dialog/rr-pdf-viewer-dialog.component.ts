@@ -359,6 +359,7 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
   isCopied = signal<boolean>(false);
   directWhatsAppUrl = signal<string>('');
   compiledSmsText = signal<string>('');
+  signedInvoiceLink = signal<string>('');
 
   customerPhone = computed(() => this.data.booking?.renterPhone || '');
   customerName = computed(
@@ -368,6 +369,9 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
   );
 
   invoiceDownloadLink = computed(() => {
+    if (this.signedInvoiceLink()) {
+      return this.signedInvoiceLink();
+    }
     const id = this.data.booking?.id || '';
     if (typeof window !== 'undefined' && window.location?.origin) {
       return `${window.location.origin}/user/rr/invoice/${id}`;
@@ -378,6 +382,23 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.data.blobUrl) {
       this.safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.data.blobUrl);
+    }
+    const b = this.data.booking;
+    if (b?.id) {
+      this.rrApi
+        .getWhatsAppPreview(b.id, 'end_booking_invoice')
+        .then((res) => {
+          if (res?.success) {
+            this.directWhatsAppUrl.set(res.directWhatsAppUrl || '');
+            this.compiledSmsText.set(res.compiledText || '');
+            if (res.invoiceLink) {
+              this.signedInvoiceLink.set(res.invoiceLink);
+            }
+          }
+        })
+        .catch(() => {
+          // Silently ignore if preview endpoint is unavailable in offline/mocked tests
+        });
     }
   }
 
@@ -414,6 +435,9 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
       if (res && res.success) {
         this.directWhatsAppUrl.set(res.directWhatsAppUrl || '');
         this.compiledSmsText.set(res.compiledText || '');
+        if (res.invoiceLink) {
+          this.signedInvoiceLink.set(res.invoiceLink);
+        }
       }
     } catch {
       // Fallback message text if preview API fails
@@ -440,8 +464,16 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
 
     this.isSendingWhatsApp.set(true);
     try {
-      await this.rrApi.sendWhatsAppNotification(b.id, 'end_booking_invoice');
-      toast.success('Digital invoice download link dispatched via WhatsApp!');
+      const res = await this.rrApi.sendWhatsAppNotification(b.id, 'end_booking_invoice');
+      if (res?.invoiceLink) {
+        this.signedInvoiceLink.set(res.invoiceLink);
+      }
+      if (res?.provider === 'manual_only' && (res.directWhatsAppUrl || this.directWhatsAppUrl())) {
+        window.open(res.directWhatsAppUrl || this.directWhatsAppUrl(), '_blank');
+        toast.info('Opened WhatsApp Web with the 24-hour digital invoice link.');
+      } else {
+        toast.success('Digital invoice download link dispatched via WhatsApp!');
+      }
     } catch {
       if (this.directWhatsAppUrl()) {
         window.open(this.directWhatsAppUrl(), '_blank');

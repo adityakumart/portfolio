@@ -11,6 +11,18 @@ function getErrorMessage(err: unknown): string {
   return String(err);
 }
 
+function resolveClientOrigin(req: IRRRequest): string | undefined {
+  const originHeader = Array.isArray(req.headers.origin) ? req.headers.origin[0] : req.headers.origin;
+  const refererHeader = Array.isArray(req.headers.referer) ? req.headers.referer[0] : req.headers.referer;
+  const raw = originHeader || refererHeader;
+  if (!raw) return undefined;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw.replace(/\/$/, '');
+  }
+}
+
 export class RRBookingController {
   static async autoCloseIdleAdvance(req: IRRRequest, res: Response): Promise<void> {
     try {
@@ -85,9 +97,7 @@ export class RRBookingController {
 
   static async createBooking(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const originHeader = Array.isArray(req.headers.origin) ? req.headers.origin[0] : req.headers.origin;
-      const refererHeader = Array.isArray(req.headers.referer) ? req.headers.referer[0] : req.headers.referer;
-      const clientBaseUrl = originHeader || refererHeader || undefined;
+      const clientBaseUrl = resolveClientOrigin(req);
 
       const newBooking = await RRBookingService.createBooking(
         req.body || {},
@@ -193,9 +203,7 @@ export class RRBookingController {
   static async updateBooking(req: IRRRequest, res: Response): Promise<void> {
     try {
       const id = String(req.params['id'] || '');
-      const originHeader = Array.isArray(req.headers.origin) ? req.headers.origin[0] : req.headers.origin;
-      const refererHeader = Array.isArray(req.headers.referer) ? req.headers.referer[0] : req.headers.referer;
-      const clientBaseUrl = originHeader || refererHeader || undefined;
+      const clientBaseUrl = resolveClientOrigin(req);
 
       const updated = await RRBookingService.updateBooking(
         id,
@@ -266,7 +274,7 @@ export class RRBookingController {
       }
 
       const config = await RRWhatsAppService.getConfig();
-      const clientBaseUrl = (req.headers.origin as string) || (req.headers.referer as string) || undefined;
+      const clientBaseUrl = resolveClientOrigin(req);
 
       const preview = RRWhatsAppService.compileMessage(
         booking,
@@ -303,9 +311,7 @@ export class RRBookingController {
       const empCol = await RRDb.getEmployeesCol();
       const staff = await empCol.findOne({ id: req.userId });
       const staffName = staff ? `${staff.firstName} ${staff.lastName}`.trim() : (req.userId || 'Staff');
-      const originHeader = Array.isArray(req.headers.origin) ? req.headers.origin[0] : req.headers.origin;
-      const refererHeader = Array.isArray(req.headers.referer) ? req.headers.referer[0] : req.headers.referer;
-      const clientBaseUrl = originHeader || refererHeader || undefined;
+      const clientBaseUrl = resolveClientOrigin(req);
 
       const result = await RRWhatsAppService.sendBookingNotification(bookingId, templateType, {
         customText,

@@ -822,6 +822,25 @@ export class RRBookingService {
           },
         },
       );
+
+      RRWhatsAppService.getConfig()
+        .then((waConfig) => {
+          if (waConfig.generalSettings.sendAutomaticNewBooking) {
+            RRWhatsAppService.sendBookingNotification(bookingId, 'new_booking', {
+              isAutomated: true,
+              sentBy: userId,
+              sentByName: userRole || 'Staff',
+              sentByRole: userRole || 'employee',
+              baseUrl: clientBaseUrl,
+            }).catch((waErr) =>
+              console.error(
+                `[WhatsApp] Failed to dispatch new_booking on reservation activation for ${bookingId}:`,
+                waErr,
+              ),
+            );
+          }
+        })
+        .catch((cfgErr) => console.error('[WhatsApp] Failed to load config:', cfgErr));
     }
 
     const updated = (await bookingCol.findOne({ id: bookingId }))!;
