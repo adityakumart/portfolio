@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   clearRRSession,
+  MOCK_ADMIN_USER,
   MOCK_EMPLOYEE_USER,
 } from '../rr-test.helper';
 
@@ -178,6 +179,58 @@ test.describe('RR Module - Shared Components & Booking Dialogs', () => {
         if (await closeBtn.isVisible()) {
           await closeBtn.click();
         }
+      }
+    });
+
+    test('should disable Save Changes initially, enable only on valid changes, and disable with error when paid amount exceeds rental amount', async ({ page }) => {
+      await injectRRSession(page, { user: MOCK_ADMIN_USER });
+      await page.goto('/user/rr/booking/list');
+      await page.waitForLoadState('domcontentloaded');
+
+      const modifyBtn = page.locator('button[hlmTooltip="Modify Details"], button[hlmTooltip="Modify Booking"]').first();
+      await expect(modifyBtn).toBeVisible({ timeout: 5000 });
+      await modifyBtn.click();
+
+      const dialog = page.locator('app-rr-modify-booking-dialog, div[role="dialog"]').first();
+      await expect(dialog).toBeVisible({ timeout: 5000 });
+
+      const saveBtn = dialog.locator('button:has-text("Save Changes")');
+      const amountPaidInput = dialog.locator('input[formControlName="amountPaid"]');
+      const finalRentalInput = dialog.locator('input[formControlName="finalRentalAmount"]');
+
+      await expect(saveBtn).toBeVisible();
+      await expect(saveBtn).toBeDisabled();
+
+      const initialPaid = await amountPaidInput.inputValue();
+      const finalRental = Number(await finalRentalInput.inputValue());
+
+      // 1. Valid edit enables Save Changes
+      const validUpdatedPaid = String(Math.max(0, finalRental - 100));
+      await amountPaidInput.fill(validUpdatedPaid === initialPaid ? String(Math.max(0, finalRental - 200)) : validUpdatedPaid);
+      await expect(saveBtn).toBeEnabled();
+
+      // 2. Reverting back to initial value disables Save Changes again
+      await amountPaidInput.fill(initialPaid);
+      await expect(saveBtn).toBeDisabled();
+
+      // 3. Exceeding final rental amount shows error and disables Save Changes
+      await amountPaidInput.fill(String(finalRental + 500));
+      await expect(dialog.getByText(/Amount paid cannot exceed final rental amount/i)).toBeVisible();
+      await expect(saveBtn).toBeDisabled();
+
+      // 4. Reducing final rental below existing paid amount via discount also blocks Save Changes
+      await amountPaidInput.fill(initialPaid);
+      await expect(saveBtn).toBeDisabled();
+      const discountTypeSelect = dialog.locator('select[formControlName="discountType"]');
+      const discountInput = dialog.locator('input[formControlName="discount"]');
+      await discountTypeSelect.selectOption('percentage');
+      await discountInput.fill('60');
+      await expect(dialog.getByText(/Amount paid cannot exceed final rental amount/i)).toBeVisible();
+      await expect(saveBtn).toBeDisabled();
+
+      const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
+      if (await closeBtn.isVisible()) {
+        await closeBtn.click();
       }
     });
   });
