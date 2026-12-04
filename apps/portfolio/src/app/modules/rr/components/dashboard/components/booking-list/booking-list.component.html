@@ -80,6 +80,25 @@
                   <span>Intimated: {{ b.lastIntimation.intimationType | titlecase }}</span>
                 </div>
               }
+              @if (b.notifications?.returnReminder4hSentAt || b.notifications?.pendingRemindersCount || b.notifications?.lastManualNotificationSentAt) {
+                <div class="flex flex-wrap gap-1 mt-1">
+                  @if (b.notifications?.returnReminder4hSentAt) {
+                    <span class="inline-flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/25">
+                      4h Sent
+                    </span>
+                  }
+                  @if (b.notifications?.pendingRemindersCount) {
+                    <span class="inline-flex items-center gap-1 text-[9px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/25">
+                      Dues ({{ b.notifications?.pendingRemindersCount }}x)
+                    </span>
+                  }
+                  @if (b.notifications?.lastManualNotificationSentAt) {
+                    <span class="inline-flex items-center gap-1 text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/25">
+                      Manual Sent
+                    </span>
+                  }
+                </div>
+              }
             </td>
             <td hlmTd class="font-mono font-bold">
               ₹{{ b.finalRentalAmount }}

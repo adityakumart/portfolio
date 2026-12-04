@@ -325,6 +325,7 @@ export class RRWhatsAppService {
       sentByName?: string;
       sentByRole?: string;
       isAutomated?: boolean;
+      automatedSlot?: '4h_return' | '12h_reserve' | '4h_reserve' | '4h_pending';
       baseUrl?: string;
     }
   ): Promise<{
@@ -376,50 +377,64 @@ export class RRWhatsAppService {
 
     const dispatchResult = await this.dispatchViaGateway(phone, compiledText, config);
 
-    // Update notification state in DB
+    // Update notification state in DB only when dispatch succeeds (prevents transient gateway errors from suppressing retries)
     const nowIso = new Date().toISOString();
     const updateField: Record<string, unknown> = {};
-
-    if (templateId === 'new_booking') {
-      updateField['notifications.newBookingSentAt'] = nowIso;
-    } else if (templateId === 'active_reminder') {
-      updateField['notifications.returnReminder4hSentAt'] = nowIso;
-    } else if (templateId === 'reserve_booking') {
-      updateField['notifications.reserveConfirmationSentAt'] = nowIso;
-    } else if (templateId === 'reserve_intimation') {
-      // Determine if 12h or 4h
-      const pickupMs = new Date(booking.pickupDateTime).getTime();
-      const diffHours = (pickupMs - Date.now()) / (3600 * 1000);
-      if (diffHours <= 5) {
-        updateField['notifications.reserveIntimation4hSentAt'] = nowIso;
-      } else {
-        updateField['notifications.reserveIntimation12hSentAt'] = nowIso;
-      }
-    } else if (templateId === 'pending_payment') {
-      updateField['notifications.lastPendingReminderSentAt'] = nowIso;
-    } else if (templateId === 'end_booking_invoice') {
-      updateField['notifications.endBookingInvoiceSentAt'] = nowIso;
-      if (invoiceLink) {
-        updateField['notifications.invoiceTokenExpiresAt'] = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-      }
-    }
-
-    if (!options?.isAutomated) {
-      updateField['notifications.lastManualNotificationSentAt'] = nowIso;
-      updateField['notifications.lastManualNotificationType'] = templateId;
-    }
-
     const incField: Record<string, number> = {};
-    if (templateId === 'pending_payment') {
-      incField['notifications.pendingRemindersCount'] = 1;
+
+    if (dispatchResult.success) {
+      if (templateId === 'new_booking') {
+        updateField['notifications.newBookingSentAt'] = nowIso;
+      } else if (templateId === 'active_reminder') {
+        if (options?.isAutomated) {
+          updateField['notifications.returnReminder4hSentAt'] = nowIso;
+        }
+      } else if (templateId === 'reserve_booking') {
+        updateField['notifications.reserveConfirmationSentAt'] = nowIso;
+      } else if (templateId === 'reserve_intimation') {
+        // Only mark automated 12h/4h slots on automated dispatches so manual reminders never suppress scheduled intimations
+        if (options?.isAutomated) {
+          if (options.automatedSlot === '4h_reserve') {
+            updateField['notifications.reserveIntimation4hSentAt'] = nowIso;
+          } else if (options.automatedSlot === '12h_reserve') {
+            updateField['notifications.reserveIntimation12hSentAt'] = nowIso;
+          } else {
+            const pickupMs = new Date(booking.pickupDateTime).getTime();
+            const diffHours = (pickupMs - Date.now()) / (3600 * 1000);
+            if (diffHours <= 5) {
+              updateField['notifications.reserveIntimation4hSentAt'] = nowIso;
+            } else {
+              updateField['notifications.reserveIntimation12hSentAt'] = nowIso;
+            }
+          }
+        }
+      } else if (templateId === 'pending_payment') {
+        updateField['notifications.lastPendingReminderSentAt'] = nowIso;
+        incField['notifications.pendingRemindersCount'] = 1;
+      } else if (templateId === 'end_booking_invoice') {
+        updateField['notifications.endBookingInvoiceSentAt'] = nowIso;
+        if (invoiceLink) {
+          updateField['notifications.invoiceTokenExpiresAt'] = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+        }
+      }
+
+      if (!options?.isAutomated) {
+        updateField['notifications.lastManualNotificationSentAt'] = nowIso;
+        updateField['notifications.lastManualNotificationType'] = templateId;
+      }
     }
 
-    const updateQuery: { $set: Record<string, unknown>; $inc?: Record<string, number> } = { $set: updateField };
+    const updateQuery: { $set?: Record<string, unknown>; $inc?: Record<string, number> } = {};
+    if (Object.keys(updateField).length > 0) {
+      updateQuery.$set = updateField;
+    }
     if (Object.keys(incField).length > 0) {
       updateQuery.$inc = incField;
     }
 
-    await bookingsCol.updateOne({ id: bookingId }, updateQuery as unknown as Parameters<typeof bookingsCol.updateOne>[1]);
+    if (Object.keys(updateQuery).length > 0) {
+      await bookingsCol.updateOne({ id: bookingId }, updateQuery as unknown as Parameters<typeof bookingsCol.updateOne>[1]);
+    }
 
     // Record audit log
     const sender = options?.isAutomated ? 'System Auto-Scheduler' : options?.sentByName || options?.sentBy || 'Staff';

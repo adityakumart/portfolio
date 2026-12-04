@@ -141,6 +141,25 @@
                     Scheduled Start
                   </div>
                 }
+                @if (b.notifications?.reserveIntimation12hSentAt || b.notifications?.reserveIntimation4hSentAt || b.notifications?.lastManualNotificationSentAt) {
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    @if (b.notifications?.reserveIntimation12hSentAt) {
+                      <span class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
+                        12h Sent
+                      </span>
+                    }
+                    @if (b.notifications?.reserveIntimation4hSentAt) {
+                      <span class="text-[9px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 border border-teal-500/25 px-1.5 py-0.5 rounded">
+                        4h Sent
+                      </span>
+                    }
+                    @if (b.notifications?.lastManualNotificationSentAt) {
+                      <span class="text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border border-cyan-500/25 px-1.5 py-0.5 rounded">
+                        Manual Sent
+                      </span>
+                    }
+                  </div>
+                }
               </td>
 
               <!-- 4. Expected Return -->

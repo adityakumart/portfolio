@@ -575,6 +575,25 @@
                       [isCardClickable]="false"
                       [reservation]="item.reservation"
                     />
+                    @if (item.reservation.notifications?.reserveIntimation12hSentAt || item.reservation.notifications?.reserveIntimation4hSentAt || item.reservation.notifications?.lastManualNotificationSentAt) {
+                      <div class="mt-2 flex flex-wrap gap-1 px-0.5">
+                        @if (item.reservation.notifications?.reserveIntimation12hSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-1.5 py-0">
+                            12h Sent
+                          </span>
+                        }
+                        @if (item.reservation.notifications?.reserveIntimation4hSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/30 px-1.5 py-0">
+                            4h Sent
+                          </span>
+                        }
+                        @if (item.reservation.notifications?.lastManualNotificationSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30 px-1.5 py-0">
+                            Manual Sent
+                          </span>
+                        }
+                      </div>
+                    }
                     <div class="mt-2.5 flex items-center gap-1.5 px-0.5">
                       <button
                         hlmBtn
@@ -643,6 +662,25 @@
                       [isCardClickable]="false"
                       [reservation]="item.reservation"
                     />
+                    @if (item.reservation.notifications?.reserveIntimation12hSentAt || item.reservation.notifications?.reserveIntimation4hSentAt || item.reservation.notifications?.lastManualNotificationSentAt) {
+                      <div class="mt-2 flex flex-wrap gap-1 px-0.5">
+                        @if (item.reservation.notifications?.reserveIntimation12hSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-1.5 py-0">
+                            12h Sent
+                          </span>
+                        }
+                        @if (item.reservation.notifications?.reserveIntimation4hSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/30 px-1.5 py-0">
+                            4h Sent
+                          </span>
+                        }
+                        @if (item.reservation.notifications?.lastManualNotificationSentAt) {
+                          <span hlmBadge variant="outline" class="text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30 px-1.5 py-0">
+                            Manual Sent
+                          </span>
+                        }
+                      </div>
+                    }
                     <div class="mt-2.5 flex items-center gap-1.5 px-0.5">
                       <button
                         hlmBtn
@@ -698,6 +736,25 @@
                     [isCardClickable]="false"
                     [reservation]="item.reservation"
                   />
+                  @if (item.reservation.notifications?.reserveIntimation12hSentAt || item.reservation.notifications?.reserveIntimation4hSentAt || item.reservation.notifications?.lastManualNotificationSentAt) {
+                    <div class="mt-2 flex flex-wrap gap-1 px-0.5">
+                      @if (item.reservation.notifications?.reserveIntimation12hSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-1.5 py-0">
+                          12h Sent
+                        </span>
+                      }
+                      @if (item.reservation.notifications?.reserveIntimation4hSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/30 px-1.5 py-0">
+                          4h Sent
+                        </span>
+                      }
+                      @if (item.reservation.notifications?.lastManualNotificationSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30 px-1.5 py-0">
+                          Manual Sent
+                        </span>
+                      }
+                    </div>
+                  }
                   <div class="mt-2.5 flex items-center gap-1.5 px-0.5">
                     <button
                       hlmBtn
@@ -758,6 +815,25 @@
                     [isCardClickable]="false"
                     [reservation]="item.reservation"
                   />
+                  @if (item.reservation.notifications?.reserveIntimation12hSentAt || item.reservation.notifications?.reserveIntimation4hSentAt || item.reservation.notifications?.lastManualNotificationSentAt) {
+                    <div class="mt-2 flex flex-wrap gap-1 px-0.5">
+                      @if (item.reservation.notifications?.reserveIntimation12hSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-1.5 py-0">
+                          12h Sent
+                        </span>
+                      }
+                      @if (item.reservation.notifications?.reserveIntimation4hSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/30 px-1.5 py-0">
+                          4h Sent
+                        </span>
+                      }
+                      @if (item.reservation.notifications?.lastManualNotificationSentAt) {
+                        <span hlmBadge variant="outline" class="text-[9px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30 px-1.5 py-0">
+                          Manual Sent
+                        </span>
+                      }
+                    </div>
+                  }
                   <div class="mt-2.5 flex items-center gap-1.5 px-0.5">
                     <button
                       hlmBtn
@@ -1119,6 +1195,29 @@
         <div class="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold mb-2 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
           <ng-icon name="lucidePhoneCall" class="text-[10px]"></ng-icon>
           <span>Intimated: {{ b.lastIntimation.intimationType | titlecase }}</span>
+        </div>
+      }
+
+      @if (b.notifications?.returnReminder4hSentAt || b.notifications?.pendingRemindersCount || b.notifications?.lastManualNotificationSentAt) {
+        <div class="flex flex-wrap gap-1 mb-2">
+          @if (b.notifications?.returnReminder4hSentAt) {
+            <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
+              <ng-icon name="lucideMessageSquare" class="text-[10px]"></ng-icon>
+              <span>4h Return Sent</span>
+            </span>
+          }
+          @if (b.notifications?.pendingRemindersCount) {
+            <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 border border-purple-500/25 px-1.5 py-0.5 rounded">
+              <ng-icon name="lucideBellRing" class="text-[10px]"></ng-icon>
+              <span>Dues Reminded ({{ b.notifications?.pendingRemindersCount }}x)</span>
+            </span>
+          }
+          @if (b.notifications?.lastManualNotificationSentAt) {
+            <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border border-cyan-500/25 px-1.5 py-0.5 rounded">
+              <ng-icon name="lucideCheck" class="text-[10px]"></ng-icon>
+              <span>Manual Sent</span>
+            </span>
+          }
         </div>
       }
 
