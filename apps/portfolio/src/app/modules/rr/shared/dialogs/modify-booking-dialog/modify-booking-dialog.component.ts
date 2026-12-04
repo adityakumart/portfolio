@@ -12,7 +12,6 @@ import {
   lucideX,
   lucideSave,
   lucideFileText,
-  lucideAlertTriangle,
   lucideEye,
   lucideDownload,
   lucideChevronDown,
@@ -54,7 +53,6 @@ export interface ModifyBookingDialogContext {
       lucideX,
       lucideSave,
       lucideFileText,
-      lucideAlertTriangle,
       lucideEye,
       lucideDownload,
       lucideChevronDown,
@@ -328,8 +326,11 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
     const discountVal =
       Number(this.modifyBookingFormGroup.get('discount')?.value) || 0;
+    const paidVal = this.modifyBookingFormGroup.get('amountPaid')?.value;
     const paid =
-      Number(this.modifyBookingFormGroup.get('amountPaid')?.value) || 0;
+      paidVal !== null && paidVal !== '' && !isNaN(Number(paidVal))
+        ? Number(paidVal)
+        : 0;
 
     let finalRent = total;
     if (discountVal > 0 && discountType !== 'none') {
@@ -344,7 +345,7 @@ export class RRModifyBookingDialogComponent implements OnInit {
     this.modifyBookingFormGroup.patchValue(
       {
         finalRentalAmount: String(finalRent),
-        pendingAmount: String(finalRent - paid),
+        pendingAmount: String(Math.max(0, finalRent - paid)),
       },
       { emitEvent: false }
     );
@@ -370,8 +371,13 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
     const paidCtrl = this.modifyBookingFormGroup.get('amountPaid');
     paidCtrl?.clearValidators();
-    paidCtrl?.setValidators([Validators.required, Validators.min(0)]);
+    paidCtrl?.setValidators([
+      Validators.required,
+      Validators.min(0),
+      Validators.max(finalRent),
+    ]);
     paidCtrl?.updateValueAndValidity({ emitEvent: false });
+    this.modifyBookingFormGroup.updateValueAndValidity({ emitEvent: false });
   }
 
   async submitModifyBooking() {

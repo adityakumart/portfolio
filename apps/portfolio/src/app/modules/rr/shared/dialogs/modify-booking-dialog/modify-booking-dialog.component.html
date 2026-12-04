@@ -104,19 +104,28 @@
         <div>
           <label hlmLabel class="text-xs text-muted-foreground block mb-1">Amount Already Paid (Rs.)</label>
           <input hlmInput type="number" formControlName="amountPaid" (input)="recalculateModifyFinalAmount()" (change)="recalculateModifyFinalAmount()" class="w-full text-sm" />
+          @if (
+            modifyBookingFormGroup.get('amountPaid')?.invalid &&
+            (modifyBookingFormGroup.get('amountPaid')?.dirty ||
+              modifyBookingFormGroup.get('amountPaid')?.touched ||
+              modifyBookingFormGroup.get('amountPaid')?.hasError('max'))
+          ) {
+            @if (modifyBookingFormGroup.get('amountPaid')?.hasError('required')) {
+              <span class="text-xs text-destructive">Amount paid is required (enter 0 if none).</span>
+            } @else if (modifyBookingFormGroup.get('amountPaid')?.hasError('min')) {
+              <span class="text-xs text-destructive">Must be at least 0.</span>
+            } @else if (modifyBookingFormGroup.get('amountPaid')?.hasError('max')) {
+              <span class="text-xs text-destructive">
+                Amount paid cannot exceed final rental amount (₹{{ modifyBookingFormGroup.get('finalRentalAmount')?.value }}).
+              </span>
+            }
+          }
         </div>
 
         <div>
           <label hlmLabel class="text-xs text-muted-foreground block mb-1">Balance Pending Amount (Rs. Auto)</label>
           <input hlmInput formControlName="pendingAmount" readonly class="w-full text-sm bg-muted/20 font-bold" />
         </div>
-
-        @if (modifyBookingFormGroup.get('pendingAmount')?.value && modifyBookingFormGroup.get('pendingAmount')?.value.startsWith('-')) {
-          <div class="sm:col-span-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2">
-            <ng-icon name="lucideAlertTriangle" class="text-base shrink-0"></ng-icon>
-            <span><strong>Warning:</strong> Excess advance amount paid. Refund/credit of Rs. {{ modifyBookingFormGroup.get('pendingAmount')?.value.replace('-', '') }} is pending.</span>
-          </div>
-        }
       </div>
     </div>
 
