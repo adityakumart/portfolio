@@ -165,7 +165,7 @@
               hlmBtn
               type="button"
               class="action-btn success flex items-center gap-1.5 font-bold shadow-sm"
-              [disabled]="modifyBookingFormGroup.invalid || isSubmitting()"
+              [disabled]="modifyBookingFormGroup.invalid || !hasFormChanges() || isSubmitting()"
               (click)="submitModifyBooking()"
             >
               <ng-icon name="lucideSave"></ng-icon>
