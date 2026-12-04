@@ -597,17 +597,19 @@
                         <ng-icon name="lucideKey" class="text-xs"></ng-icon>
                         <span>Book Now</span>
                       </button>
-                      <button
-                        hlmBtn
-                        size="sm"
-                        variant="outline"
-                        class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
-                        (click)="openWhatsAppModal(item.reservation, 'reserve_intimation', $event)"
-                        hlmTooltip="Remind Customer about upcoming reservation/booking"
-                      >
-                        <ng-icon name="lucideBellRing" class="text-xs text-emerald-500"></ng-icon>
-                        <span class="hidden sm:inline">Remind</span>
-                      </button>
+                      @for (wa of getCardWhatsAppActions('reserved', ['reserve_intimation']); track wa.id) {
+                        <button
+                          hlmBtn
+                          size="sm"
+                          variant="outline"
+                          class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
+                          (click)="openWhatsAppModal(item.reservation, wa.id, $event)"
+                          [hlmTooltip]="wa.label"
+                        >
+                          <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                          <span class="hidden sm:inline">{{ wa.shortLabel }}</span>
+                        </button>
+                      }
                     </div>
                   </div>
                 }
@@ -663,17 +665,19 @@
                         <ng-icon name="lucideKey" class="text-xs"></ng-icon>
                         <span>Book Now</span>
                       </button>
-                      <button
-                        hlmBtn
-                        size="sm"
-                        variant="outline"
-                        class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
-                        (click)="openWhatsAppModal(item.reservation, 'reserve_intimation', $event)"
-                        hlmTooltip="Remind Customer about upcoming reservation/booking"
-                      >
-                        <ng-icon name="lucideBellRing" class="text-xs text-emerald-500"></ng-icon>
-                        <span class="hidden sm:inline">Remind</span>
-                      </button>
+                      @for (wa of getCardWhatsAppActions('reserved', ['reserve_intimation']); track wa.id) {
+                        <button
+                          hlmBtn
+                          size="sm"
+                          variant="outline"
+                          class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
+                          (click)="openWhatsAppModal(item.reservation, wa.id, $event)"
+                          [hlmTooltip]="wa.label"
+                        >
+                          <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                          <span class="hidden sm:inline">{{ wa.shortLabel }}</span>
+                        </button>
+                      }
                     </div>
                   </div>
                 }
@@ -716,17 +720,19 @@
                       <ng-icon name="lucideKey" class="text-xs"></ng-icon>
                       <span>Book Now</span>
                     </button>
-                    <button
-                      hlmBtn
-                      size="sm"
-                      variant="outline"
-                      class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
-                      (click)="openWhatsAppModal(item.reservation, 'reserve_intimation', $event)"
-                      hlmTooltip="Remind Customer about upcoming reservation/booking"
-                    >
-                      <ng-icon name="lucideBellRing" class="text-xs text-emerald-500"></ng-icon>
-                      <span class="hidden sm:inline">Remind</span>
-                    </button>
+                    @for (wa of getCardWhatsAppActions('reserved', ['reserve_intimation']); track wa.id) {
+                      <button
+                        hlmBtn
+                        size="sm"
+                        variant="outline"
+                        class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
+                        (click)="openWhatsAppModal(item.reservation, wa.id, $event)"
+                        [hlmTooltip]="wa.label"
+                      >
+                        <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                        <span class="hidden sm:inline">{{ wa.shortLabel }}</span>
+                      </button>
+                    }
                   </div>
                 </div>
               }
@@ -774,17 +780,19 @@
                       <ng-icon name="lucideKey" class="text-xs"></ng-icon>
                       <span>Book Now</span>
                     </button>
-                    <button
-                      hlmBtn
-                      size="sm"
-                      variant="outline"
-                      class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
-                      (click)="openWhatsAppModal(item.reservation, 'reserve_intimation', $event)"
-                      hlmTooltip="Remind Customer about upcoming reservation/booking"
-                    >
-                      <ng-icon name="lucideBellRing" class="text-xs text-emerald-500"></ng-icon>
-                      <span class="hidden sm:inline">Remind</span>
-                    </button>
+                    @for (wa of getCardWhatsAppActions('reserved', ['reserve_intimation']); track wa.id) {
+                      <button
+                        hlmBtn
+                        size="sm"
+                        variant="outline"
+                        class="text-xs h-7.5 px-2 gap-1 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold cursor-pointer"
+                        (click)="openWhatsAppModal(item.reservation, wa.id, $event)"
+                        [hlmTooltip]="wa.label"
+                      >
+                        <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                        <span class="hidden sm:inline">{{ wa.shortLabel }}</span>
+                      </button>
+                    }
                   </div>
                 </div>
               }
@@ -925,14 +933,16 @@
                   <ng-icon name="lucidePencil" class="text-xs text-muted-foreground"></ng-icon>
                   <span>Modify Booking</span>
                 </button>
-                <button
-                  hlmDropdownMenuItem
-                  class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 w-full text-left"
-                  (click)="openWhatsAppModal(b, 'pending_payment', $event)"
-                >
-                  <ng-icon name="lucideMessageSquare" class="text-xs text-emerald-500"></ng-icon>
-                  <span>Remind Customer (Pending Dues)</span>
-                </button>
+                @for (wa of getCardWhatsAppActions('payments', ['pending_payment']); track wa.id) {
+                  <button
+                    hlmDropdownMenuItem
+                    class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 w-full text-left"
+                    (click)="openWhatsAppModal(b, wa.id, $event)"
+                  >
+                    <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                    <span>{{ wa.label }}</span>
+                  </button>
+                }
               } @else {
                 <button
                   hlmDropdownMenuItem
@@ -950,14 +960,16 @@
                   <ng-icon name="lucideEye" class="text-xs text-primary"></ng-icon>
                   <span>View Agreement</span>
                 </button>
-                <button
-                  hlmDropdownMenuItem
-                  class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 w-full text-left"
-                  (click)="openWhatsAppModal(b, 'active_reminder', $event)"
-                >
-                  <ng-icon name="lucideClock" class="text-xs text-emerald-500"></ng-icon>
-                  <span>Remind Customer (Time Left)</span>
-                </button>
+                @for (wa of getCardWhatsAppActions('bookings', ['active_reminder']); track wa.id) {
+                  <button
+                    hlmDropdownMenuItem
+                    class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 w-full text-left"
+                    (click)="openWhatsAppModal(b, wa.id, $event)"
+                  >
+                    <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+                    <span>{{ wa.label }}</span>
+                  </button>
+                }
                 <button
                   hlmDropdownMenuItem
                   class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg text-rose-500 hover:bg-rose-500/10 w-full text-left"
@@ -986,17 +998,19 @@
             <span>Modify</span>
           </button>
 
-          <button
-            hlmBtn
-            variant="secondary"
-            size="sm"
-            class="w-40 h-7.5 text-xs font-semibold rounded-lg shadow-sm border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-            (click)="openWhatsAppModal(b, 'pending_payment', $event)"
-            title="Remind Customer about pending payment"
-          >
-            <ng-icon name="lucideMessageSquare" class="text-xs text-emerald-500"></ng-icon>
-            <span>Remind Payment</span>
-          </button>
+          @for (wa of getCardWhatsAppActions('payments', ['pending_payment']); track wa.id) {
+            <button
+              hlmBtn
+              variant="secondary"
+              size="sm"
+              class="w-40 h-7.5 text-xs font-semibold rounded-lg shadow-sm border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              (click)="openWhatsAppModal(b, wa.id, $event)"
+              [title]="wa.label"
+            >
+              <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+              <span>{{ wa.shortLabel }}</span>
+            </button>
+          }
         } @else {
           <button
             hlmBtn
@@ -1021,17 +1035,19 @@
             <span>Agreement</span>
           </button>
 
-          <button
-            hlmBtn
-            variant="secondary"
-            size="sm"
-            class="w-40 h-7.5 text-xs font-semibold rounded-lg shadow-sm border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-            (click)="openWhatsAppModal(b, 'active_reminder', $event)"
-            title="Remind Customer about remaining time in current booking"
-          >
-            <ng-icon name="lucideClock" class="text-xs text-emerald-500"></ng-icon>
-            <span>Remind Customer</span>
-          </button>
+          @for (wa of getCardWhatsAppActions('bookings', ['active_reminder']); track wa.id) {
+            <button
+              hlmBtn
+              variant="secondary"
+              size="sm"
+              class="w-40 h-7.5 text-xs font-semibold rounded-lg shadow-sm border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              (click)="openWhatsAppModal(b, wa.id, $event)"
+              [title]="wa.label"
+            >
+              <ng-icon [name]="wa.icon" class="text-xs text-emerald-500"></ng-icon>
+              <span>{{ wa.shortLabel }}</span>
+            </button>
+          }
 
           <button
             hlmBtn
