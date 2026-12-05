@@ -13,8 +13,18 @@ import { rrLogRouter } from './logs/rr-log.routes';
 import { rrWhatsAppRouter } from './whatsapp/rr-whatsapp.routes';
 import { rrPublicRouter } from './public/rr-public.routes';
 import { RRLogController } from './logs/rr-log.controller';
+import { RRSeedService } from './common/rr-seed.service';
+import { BillingService } from './customers/billing.service';
+import { RRNotificationSchedulerService } from './whatsapp/rr-notification-scheduler.service';
 
 const rrRouter = Router();
+
+// Seed database on router initialization
+RRSeedService.seedInitialData();
+BillingService.seedInitialRegularCustomers();
+
+// Start background automated notification engine (4h return reminders, 12h & 4h pickup intimations, 4h pending cadence)
+RRNotificationSchedulerService.startScheduler();
 
 // Unauthenticated public portal endpoints
 rrRouter.use('/public', rrPublicRouter);
