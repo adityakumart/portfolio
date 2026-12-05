@@ -57,6 +57,10 @@ export class RRPublicInvoiceComponent implements OnInit {
   private rrApi = inject(RRApiService);
   private invoicePdfService = inject(RRInvoicePdfService);
 
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
+
   isLoading = signal(true);
   isExpired = signal(false);
   errorMessage = signal<string>('');

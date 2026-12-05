@@ -373,10 +373,11 @@ export class RRPdfViewerDialogComponent implements OnInit, OnDestroy {
       return this.signedInvoiceLink();
     }
     const id = this.data.booking?.id || '';
+    const invoicePath = this.rrApi.rrRoute(`invoice/${id}`);
     if (typeof window !== 'undefined' && window.location?.origin) {
-      return `${window.location.origin}/user/rr/invoice/${id}`;
+      return `${window.location.origin}${invoicePath}`;
     }
-    return `/user/rr/invoice/${id}`;
+    return invoicePath;
   });
 
   ngOnInit(): void {

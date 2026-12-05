@@ -231,7 +231,7 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
       finalRentalAmount: '5500',
       amountPaid: '3000',
       pendingAmount: '2500',
-      invoiceLink: 'https://roadready.app/user/rr/invoice/sample-24h-token',
+      invoiceLink: `https://roadready.app${this.rrApi.rrRoute('invoice/sample-24h-token')}`,
       companyName: general?.companyName || 'RoadReady Car Rentals',
       supportPhone: general?.supportPhoneNumber || '+91 98765 43210',
       depotAddress: general?.depotAddress || 'Main Depot, Airport Road',

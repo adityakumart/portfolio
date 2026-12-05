@@ -168,14 +168,14 @@ export class RRFeedbackAdminComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.rrApi.currentUser()) {
-      this.router.navigate(['/user/rr/login']);
+      this.router.navigate([this.rrApi.rrRoute('login')]);
       return;
     }
     if (this.rrApi.currentUser()?.role !== 'admin') {
       toast.error('Access Denied', {
         description: 'Administrator privileges are required to view this management console.',
       });
-      this.router.navigate(['/user/rr/dashboard']);
+      this.router.navigate([this.rrApi.rrRoute('dashboard')]);
       return;
     }
 

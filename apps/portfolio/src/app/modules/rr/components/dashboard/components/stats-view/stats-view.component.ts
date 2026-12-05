@@ -134,6 +134,10 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
   isAdmin = computed(() => this.rrApi.currentUser()?.role === 'admin');
   isManagerOrAdmin = computed(() => this.rrApi.isManagerOrAdmin());
 
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
+
   currentTime = signal<Date>(new Date());
   private timeTickerInterval: ReturnType<typeof setInterval> | null = null;
 

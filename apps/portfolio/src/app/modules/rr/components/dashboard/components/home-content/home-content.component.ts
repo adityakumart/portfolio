@@ -1,14 +1,6 @@
-import {
-  Component,
-  OnInit,
-  inject,
-  signal,
-  computed,
-  ChangeDetectionStrategy,
-  ViewChild,
-  TemplateRef,
-} from '@angular/core';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy, ViewChild, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormsModule,
@@ -77,6 +69,7 @@ export type CmsTab = 'hero' | 'services' | 'about' | 'contact' | 'footer';
     HlmBadgeImports,
     HlmTooltipImports,
     NgIconComponent,
+    RouterLink,
   ],
   providers: [
     provideIcons({
@@ -114,6 +107,10 @@ export class RRHomeContentAdminComponent implements OnInit {
   private rrApi = inject(RRApiService);
   private fb = inject(FormBuilder);
   private dialog = inject(HlmDialogService);
+
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
 
   @ViewChild('resetConfirmDialog') resetConfirmDialog!: TemplateRef<unknown>;
 

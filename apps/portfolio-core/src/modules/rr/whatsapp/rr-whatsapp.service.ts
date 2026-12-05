@@ -97,7 +97,8 @@ export class RRWhatsAppService {
   static generate24HrInvoiceToken(
     bookingId: string,
     phone: string,
-    baseUrl?: string
+    baseUrl?: string,
+    routePrefix?: string
   ): { token: string; expiresAt: string; fullUrl: string } {
     const secret = getJwtSecret();
     const expiresInSeconds = 24 * 60 * 60; // 24 hours
@@ -120,9 +121,24 @@ export class RRWhatsAppService {
     } catch {
       cleanOrigin = appOrigin.replace(/\/$/, '');
     }
-    const fullUrl = `${cleanOrigin}/user/rr/invoice/${token}`;
+    const normalizedPrefix = this.normalizeRoutePrefix(routePrefix);
+    const fullUrl = `${cleanOrigin}${normalizedPrefix}/invoice/${token}`;
 
     return { token, expiresAt, fullUrl };
+  }
+
+  private static normalizeRoutePrefix(routePrefix?: string): string {
+    if (routePrefix === undefined) {
+      return '/user/rr';
+    }
+    const trimmed = routePrefix.trim().replace(/\/+$/, '');
+    if (!trimmed) {
+      return '';
+    }
+    if (!/^\/?[a-zA-Z0-9/_-]+$/.test(trimmed)) {
+      return '/user/rr';
+    }
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   }
 
   /**
@@ -167,7 +183,8 @@ export class RRWhatsAppService {
     templateId: IRRWhatsAppTemplateId,
     config: IRRWhatsAppConfig,
     customText?: string,
-    baseUrl?: string
+    baseUrl?: string,
+    routePrefix?: string
   ): {
     compiledText: string;
     directWhatsAppUrl: string;
@@ -178,7 +195,12 @@ export class RRWhatsAppService {
     let invoiceLink: string | undefined;
 
     if (templateId === 'end_booking_invoice') {
-      const tokenInfo = this.generate24HrInvoiceToken(booking.id, booking.renterPhone, baseUrl);
+      const tokenInfo = this.generate24HrInvoiceToken(
+        booking.id,
+        booking.renterPhone,
+        baseUrl,
+        routePrefix
+      );
       invoiceLink = tokenInfo.fullUrl;
     }
 
@@ -327,6 +349,7 @@ export class RRWhatsAppService {
       isAutomated?: boolean;
       automatedSlot?: '4h_return' | '12h_reserve' | '4h_reserve' | '4h_pending';
       baseUrl?: string;
+      routePrefix?: string;
     }
   ): Promise<{
     success: boolean;
@@ -372,7 +395,8 @@ export class RRWhatsAppService {
       templateId,
       config,
       options?.customText,
-      options?.baseUrl
+      options?.baseUrl,
+      options?.routePrefix
     );
 
     const dispatchResult = await this.dispatchViaGateway(phone, compiledText, config);

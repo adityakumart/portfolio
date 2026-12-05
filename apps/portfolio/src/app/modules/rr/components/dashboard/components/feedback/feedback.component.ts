@@ -154,14 +154,14 @@ export class RRFeedbackSubmissionComponent implements OnInit {
   ngOnInit(): void {
     const user = this.rrApi.currentUser();
     if (!user) {
-      this.router.navigate(['/user/rr/login']);
+      this.router.navigate([this.rrApi.rrRoute('login')]);
       return;
     }
     if (user.role !== 'admin' && user.role !== 'manager') {
       toast.error('Access Denied', {
         description: 'Only Managers and Administrators can access the Feedback Desk.',
       });
-      this.router.navigate(['/user/rr/dashboard']);
+      this.router.navigate([this.rrApi.rrRoute('dashboard')]);
       return;
     }
     this.loadMyFeedbacks();

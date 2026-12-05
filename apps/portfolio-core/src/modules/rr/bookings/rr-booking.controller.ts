@@ -23,6 +23,16 @@ function resolveClientOrigin(req: IRRRequest): string | undefined {
   }
 }
 
+function resolveRoutePrefix(req: IRRRequest): string | undefined {
+  const rawHeader = req.headers['x-rr-route-prefix'];
+  const val = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (!/^\/?[a-zA-Z0-9/_-]+$/.test(trimmed)) return undefined;
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
 export class RRBookingController {
   static async autoCloseIdleAdvance(req: IRRRequest, res: Response): Promise<void> {
     try {
@@ -98,12 +108,14 @@ export class RRBookingController {
   static async createBooking(req: IRRRequest, res: Response): Promise<void> {
     try {
       const clientBaseUrl = resolveClientOrigin(req);
+      const routePrefix = resolveRoutePrefix(req);
 
       const newBooking = await RRBookingService.createBooking(
         req.body || {},
         req.userId,
         req.userRole,
         clientBaseUrl,
+        routePrefix,
       );
       res.status(201).json(newBooking);
     } catch (err: unknown) {
@@ -208,6 +220,7 @@ export class RRBookingController {
     try {
       const id = String(req.params['id'] || '');
       const clientBaseUrl = resolveClientOrigin(req);
+      const routePrefix = resolveRoutePrefix(req);
 
       const updated = await RRBookingService.updateBooking(
         id,
@@ -215,6 +228,7 @@ export class RRBookingController {
         req.userId,
         req.userRole,
         clientBaseUrl,
+        routePrefix,
       );
       res.json(updated);
     } catch (err: unknown) {
@@ -283,6 +297,7 @@ export class RRBookingController {
 
       const config = await RRWhatsAppService.getConfig();
       const clientBaseUrl = resolveClientOrigin(req);
+      const routePrefix = resolveRoutePrefix(req);
 
       const preview = RRWhatsAppService.compileMessage(
         booking,
@@ -290,6 +305,7 @@ export class RRBookingController {
         config,
         customText,
         clientBaseUrl,
+        routePrefix,
       );
 
       res.json({
@@ -320,6 +336,7 @@ export class RRBookingController {
       const staff = await empCol.findOne({ id: req.userId });
       const staffName = staff ? `${staff.firstName} ${staff.lastName}`.trim() : (req.userId || 'Staff');
       const clientBaseUrl = resolveClientOrigin(req);
+      const routePrefix = resolveRoutePrefix(req);
 
       const result = await RRWhatsAppService.sendBookingNotification(bookingId, templateType, {
         customText,
@@ -328,6 +345,7 @@ export class RRBookingController {
         sentByRole: req.userRole || 'employee',
         isAutomated: false,
         baseUrl: clientBaseUrl,
+        routePrefix,
       });
 
       res.json(result);
