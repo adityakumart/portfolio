@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
 } from '../../../../rr-test.helper';
 
@@ -110,6 +111,28 @@ test.describe('RR Module - Dashboard Stats View Component', () => {
       await expect(cityCard).toBeVisible();
       await expect(cityCard.getByText('IN CONTRACT')).toBeVisible();
       await expect(cityCard.getByText(/Available by/i)).not.toBeVisible();
+    });
+
+    test('should hide Operational Audit Stream from employee and allow Update action on In Service cards', async ({ page }) => {
+      await expect(page.getByText('Operational Audit Stream')).not.toBeVisible();
+
+      const maintenanceCard = page.locator('div[hlmCard]').filter({ hasText: 'In Service' });
+      await maintenanceCard.click();
+
+      const scorpioCard = page.locator('app-rr-vehicle-card', { hasText: 'Scorpio N' }).first();
+      await expect(scorpioCard.getByRole('button', { name: 'Update Date', exact: true })).toBeVisible();
+    });
+  });
+
+  test.describe('Manager Overview Audit Stream', () => {
+    test('should display Operational Audit Stream for manager role', async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await injectRRSession(page, { user: MOCK_MANAGER_USER });
+      await page.goto('/user/rr/dashboard');
+      await page.waitForLoadState('domcontentloaded');
+
+      await expect(page.getByText('Operational Audit Stream')).toBeVisible();
+      await expect(page.getByRole('link', { name: /Full Audit Console/i })).toBeVisible();
     });
   });
 });

@@ -44,7 +44,9 @@ export class RRFeedbackService {
     const emp = await empCol.findOne({ id: staffId });
     const userName = (emp ? `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.id : staffId) || 'Staff';
     const userEmail = emp?.email || '';
-    const userRole: RRRole = (emp?.role as RRRole) || (userRoleInput === 'admin' ? 'admin' : 'employee');
+    const userRole: RRRole =
+      (emp?.role as RRRole) ||
+      (userRoleInput === 'admin' || userRoleInput === 'manager' ? userRoleInput : 'employee');
 
     const feedbackId = `RRFB-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date().toISOString();

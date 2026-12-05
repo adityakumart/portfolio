@@ -262,9 +262,15 @@
                   }}</span>
                   <span
                     class="sm:hidden text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
-                    [ngClass]="log.role === 'admin' ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'"
+                    [ngClass]="
+                      log.role === 'admin'
+                        ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400'
+                        : log.role === 'manager'
+                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                          : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                    "
                   >
-                    {{ log.role === 'admin' ? 'Admin' : 'Staff' }}
+                    {{ log.role === 'admin' ? 'Admin' : log.role === 'manager' ? 'Manager' : 'Staff' }}
                   </span>
                 </div>
               </td>
@@ -278,6 +284,14 @@
                     class="bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
                   >
                     ADMIN
+                  </span>
+                } @else if (log.role === 'manager') {
+                  <span
+                    hlmBadge
+                    variant="default"
+                    class="bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/30 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
+                  >
+                    MANAGER
                   </span>
                 } @else {
                   <span

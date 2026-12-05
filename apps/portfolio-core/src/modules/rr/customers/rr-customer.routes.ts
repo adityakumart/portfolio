@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateRRToken, requireAdmin } from '../rr.middleware';
+import { authenticateRRToken, requireManagerOrAdmin } from '../rr.middleware';
 import { RRCustomerController } from './rr-customer.controller';
 
 const rrCustomerRouter = Router();
@@ -14,10 +14,10 @@ rrCustomerRouter.get('/billing/discount', RRCustomerController.checkDiscount);
 rrCustomerRouter.get('/autocomplete', RRCustomerController.getCustomersAutocomplete);
 
 // Customer CRUD operations
-rrCustomerRouter.post('/', requireAdmin, RRCustomerController.createCustomer);
+rrCustomerRouter.post('/', requireManagerOrAdmin, RRCustomerController.createCustomer);
 rrCustomerRouter.get('/', RRCustomerController.getCustomers);
 rrCustomerRouter.get('/:id', RRCustomerController.getCustomerById);
-rrCustomerRouter.put('/:id', requireAdmin, RRCustomerController.updateCustomer);
-rrCustomerRouter.delete('/:id', requireAdmin, RRCustomerController.deleteCustomer);
+rrCustomerRouter.put('/:id', requireManagerOrAdmin, RRCustomerController.updateCustomer);
+rrCustomerRouter.delete('/:id', requireManagerOrAdmin, RRCustomerController.deleteCustomer);
 
 export { rrCustomerRouter };

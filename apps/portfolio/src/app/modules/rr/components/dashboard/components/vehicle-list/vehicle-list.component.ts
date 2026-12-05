@@ -149,6 +149,7 @@ export class RRVehicleListComponent implements OnInit {
   // User details & checks
   currentUser = computed(() => this.rrApi.currentUser());
   isAdmin = computed(() => this.currentUser()?.role === 'admin');
+  canManageVehicles = this.rrApi.isManagerOrAdmin;
 
   // Modals signals
   editingVehicleMode = signal<boolean>(false);
@@ -253,6 +254,10 @@ export class RRVehicleListComponent implements OnInit {
 
   // --- ADD/EDIT MODALS ---
   openAddVehicleModal() {
+    if (!this.canManageVehicles()) {
+      toast.error('Only Managers and Administrators can register vehicles.');
+      return;
+    }
     this.editingVehicleMode.set(false);
     this.uploadedImages.set([]);
     this.resetUploadState();
@@ -269,11 +274,19 @@ export class RRVehicleListComponent implements OnInit {
   }
 
   onEditVehicle(v: IVehicle) {
+    if (!this.canManageVehicles()) {
+      toast.error('Only Managers and Administrators can modify vehicles.');
+      return;
+    }
     this.selectedVehicleDetails.set(v);
     this.openEditVehicleModal();
   }
 
   openEditVehicleModal() {
+    if (!this.canManageVehicles()) {
+      toast.error('Only Managers and Administrators can modify vehicles.');
+      return;
+    }
     const v = this.selectedVehicleDetails();
     if (!v) return;
 
@@ -339,6 +352,10 @@ export class RRVehicleListComponent implements OnInit {
 
   async saveVehicle(e: Event) {
     e.preventDefault();
+    if (!this.canManageVehicles()) {
+      toast.error('Only Managers and Administrators can save vehicle changes.');
+      return;
+    }
     if (this.vehicleFormGroup.invalid) {
       this.vehicleFormGroup.markAllAsTouched();
       return;
@@ -380,6 +397,10 @@ export class RRVehicleListComponent implements OnInit {
   }
 
   async deleteVehicle(regNo: string) {
+    if (!this.canManageVehicles()) {
+      toast.error('Only Managers and Administrators can delete vehicles.');
+      return;
+    }
     if (!confirm(`Are you sure you want to delete vehicle ${regNo}?`)) return;
 
     try {

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { authenticateRRToken, requireAdmin } from '../rr.middleware';
+import { authenticateRRToken, requireAdmin, requireManagerOrAdmin } from '../rr.middleware';
 import { uploadRateLimiter } from '../../../common/middlewares/rate-limit.middleware';
 import { RRFeedbackController } from './rr-feedback.controller';
 
@@ -15,6 +15,7 @@ const rrFeedbackRouter = Router();
 rrFeedbackRouter.post(
   '/upload',
   authenticateRRToken,
+  requireManagerOrAdmin,
   uploadRateLimiter,
   (req, res, next) => {
     upload.fields([
@@ -33,8 +34,8 @@ rrFeedbackRouter.post(
 );
 
 // Endpoints
-rrFeedbackRouter.post('/', authenticateRRToken, RRFeedbackController.submitFeedback);
-rrFeedbackRouter.get('/my', authenticateRRToken, RRFeedbackController.getMyFeedback);
+rrFeedbackRouter.post('/', authenticateRRToken, requireManagerOrAdmin, RRFeedbackController.submitFeedback);
+rrFeedbackRouter.get('/my', authenticateRRToken, requireManagerOrAdmin, RRFeedbackController.getMyFeedback);
 rrFeedbackRouter.get('/stats', authenticateRRToken, requireAdmin, RRFeedbackController.getFeedbackStats);
 rrFeedbackRouter.get('/', authenticateRRToken, requireAdmin, RRFeedbackController.getFeedbacks);
 rrFeedbackRouter.patch('/:id/status', authenticateRRToken, requireAdmin, RRFeedbackController.updateFeedbackStatus);

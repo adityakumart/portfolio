@@ -111,8 +111,9 @@ export class RRCustomerListComponent implements OnInit {
 
   @ViewChild('customerModal') customerModal!: TemplateRef<unknown>;
 
-  // RBAC permission: Only Admin can Add, Edit, Delete; Employees can only view
+  // RBAC permission: Managers and Admins can Add, Edit, Delete; Employees are Read-Only
   isAdmin = computed(() => this.rrApi.currentUser()?.role === 'admin');
+  canManageCustomers = this.rrApi.isManagerOrAdmin;
 
   // Component state signals
   searchQuery = signal<string>('');
@@ -318,8 +319,8 @@ export class RRCustomerListComponent implements OnInit {
   }
 
   openCreateModal(): void {
-    if (!this.isAdmin()) {
-      toast.error('Only Administrators have permission to add new regular customer memberships.');
+    if (!this.canManageCustomers()) {
+      toast.error('Only Managers and Administrators have permission to add new regular customer memberships.');
       return;
     }
     const today = new Date().toISOString().split('T')[0];
@@ -353,8 +354,8 @@ export class RRCustomerListComponent implements OnInit {
   }
 
   openEditModal(customer: IRegularCustomerMasked): void {
-    if (!this.isAdmin()) {
-      toast.error('Only Administrators have permission to edit customer memberships.');
+    if (!this.canManageCustomers()) {
+      toast.error('Only Managers and Administrators have permission to edit customer memberships.');
       return;
     }
     this.activeMode.set('edit');
@@ -447,8 +448,8 @@ export class RRCustomerListComponent implements OnInit {
       return;
     }
 
-    if (!this.isAdmin()) {
-      toast.error('Only Administrators are authorized to perform this operation.');
+    if (!this.canManageCustomers()) {
+      toast.error('Only Managers and Administrators are authorized to perform this operation.');
       return;
     }
 
@@ -531,8 +532,8 @@ export class RRCustomerListComponent implements OnInit {
   }
 
   async deleteCustomer(customer: IRegularCustomerMasked): Promise<void> {
-    if (!this.isAdmin()) {
-      toast.error('Only Administrators have permission to deactivate or delete memberships.');
+    if (!this.canManageCustomers()) {
+      toast.error('Only Managers and Administrators have permission to deactivate or delete memberships.');
       return;
     }
 

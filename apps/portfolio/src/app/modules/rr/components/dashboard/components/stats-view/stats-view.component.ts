@@ -232,7 +232,7 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
 
   async loadRecentLogs() {
     try {
-      if (this.isAdmin()) {
+      if (this.isManagerOrAdmin()) {
         const res = await this.rrApi.getLogs({ page: 1, limit: 5 });
         const list = Array.isArray(res) ? res : (res?.logs || []);
         this.recentLogs.set(list);
@@ -583,9 +583,6 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
   openUpdateAvailabilityModal(vehicle: IVehicle, event?: Event) {
     if (event && typeof event.stopPropagation === 'function') {
       event.stopPropagation();
-    }
-    if (!this.isManagerOrAdmin()) {
-      return;
     }
     if (vehicle?.status !== 'maintenance') {
       return;

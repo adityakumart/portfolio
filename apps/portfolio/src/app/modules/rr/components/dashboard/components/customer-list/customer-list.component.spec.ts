@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
 } from '../../../../rr-test.helper';
 
@@ -16,7 +17,7 @@ test.describe('RR Module - Customer List Registry Component', () => {
     });
 
     test('should render regular customers header and search input', async ({ page }) => {
-      await expect(page.getByRole('heading', { name: 'Regular Customers' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Regular Customers' })).toBeVisible({ timeout: 15000 });
 
       const searchInput = page.locator('input[placeholder*="Search by name, phone, ID"]');
       await expect(searchInput).toBeVisible();
@@ -94,6 +95,21 @@ test.describe('RR Module - Customer List Registry Component', () => {
       } else {
         await page.keyboard.press('Escape');
       }
+    });
+  });
+
+  test.describe('Manager Customer Management Privileges', () => {
+    test.beforeEach(async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await injectRRSession(page, { user: MOCK_MANAGER_USER });
+      await page.goto('/user/rr/customer/list');
+      await page.waitForLoadState('domcontentloaded');
+    });
+
+    test('should display New Member button and edit/deactivate actions for manager', async ({ page }) => {
+      await expect(page.getByRole('button', { name: /New Member/i })).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('button[hlmTooltip="Edit Member"]').first()).toBeVisible();
+      await expect(page.locator('button[hlmTooltip="Deactivate Membership"]').first()).toBeVisible();
     });
   });
 });

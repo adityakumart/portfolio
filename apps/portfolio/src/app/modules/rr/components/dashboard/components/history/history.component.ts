@@ -112,6 +112,7 @@ export class RRHistoryComponent implements OnInit {
 
   // User role context
   isAdmin = this.rrApi.isAdmin;
+  isManagerOrAdmin = this.rrApi.isManagerOrAdmin;
   currentUser = this.rrApi.currentUser;
 
   // Data signals from API

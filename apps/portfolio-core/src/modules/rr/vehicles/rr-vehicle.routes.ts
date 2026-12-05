@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { authenticateRRToken, requireAdmin } from '../rr.middleware';
+import { authenticateRRToken, requireManagerOrAdmin } from '../rr.middleware';
 import { uploadRateLimiter } from '../../../common/middlewares/rate-limit.middleware';
 import { RRVehicleController } from './rr-vehicle.controller';
 
@@ -38,8 +38,8 @@ rrVehicleRouter.get('/:id/availability', authenticateRRToken, RRVehicleControlle
 rrVehicleRouter.get('/', authenticateRRToken, RRVehicleController.getVehicles);
 
 // CRUD
-rrVehicleRouter.post('/', authenticateRRToken, requireAdmin, RRVehicleController.createVehicle);
+rrVehicleRouter.post('/', authenticateRRToken, requireManagerOrAdmin, RRVehicleController.createVehicle);
 rrVehicleRouter.put('/:id', authenticateRRToken, RRVehicleController.updateVehicle);
-rrVehicleRouter.delete('/:id', authenticateRRToken, requireAdmin, RRVehicleController.deleteVehicle);
+rrVehicleRouter.delete('/:id', authenticateRRToken, requireManagerOrAdmin, RRVehicleController.deleteVehicle);
 
 export { rrVehicleRouter };

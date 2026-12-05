@@ -1,5 +1,9 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { NgModule, inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { CanActivateFn, Router, RouterModule, Routes } from '@angular/router';
+import { RRRole } from '@portfolio/shared-types';
+import { toast } from '@spartan-ng/hel/sonner';
+import { RRApiService } from './services/rr-api.service';
 import { RRHomepageComponent } from './components/homepage/homepage.component';
 import { RRLoginComponent } from './components/login/rr-login.component';
 import { RRDashboardComponent } from './components/dashboard/dashboard.component';
@@ -19,6 +23,31 @@ import { RRFeedbackSubmissionComponent } from './components/dashboard/components
 import { RRFeedbackAdminComponent } from './components/dashboard/components/feedback-admin/feedback-admin.component';
 import { RRWhatsAppTemplatesComponent } from './components/dashboard/components/whatsapp-templates/whatsapp-templates.component';
 import { RRPublicInvoiceComponent } from './components/public-invoice/rr-public-invoice.component';
+
+function rrRoleGuard(allowedRoles: RRRole[]): CanActivateFn {
+  return () => {
+    const platformId = inject(PLATFORM_ID);
+    if (!isPlatformBrowser(platformId)) {
+      return true;
+    }
+    const rrApi = inject(RRApiService);
+    const router = inject(Router);
+    const user = rrApi.currentUser();
+
+    if (!user) {
+      return router.createUrlTree(['/user/rr/login']);
+    }
+
+    if (!allowedRoles.includes(user.role)) {
+      toast.error('Access Denied', {
+        description: 'You do not have permission to access this section.',
+      });
+      return router.createUrlTree(['/user/rr/dashboard']);
+    }
+
+    return true;
+  };
+}
 
 export const RR_ROUTES: Routes = [
   {
@@ -168,6 +197,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'employee/list',
         component: RREmployeeListComponent,
+        canActivate: [rrRoleGuard(['admin', 'manager'])],
         data: {
           seo: {
             title: 'Staff Management | Royal Rentals',
@@ -191,6 +221,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'activity-logs',
         component: RRActivityLogsComponent,
+        canActivate: [rrRoleGuard(['admin', 'manager'])],
         data: {
           seo: {
             title: 'System Activity Logs | Royal Rentals',
@@ -202,6 +233,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'announcements',
         component: RRAnnouncementsComponent,
+        canActivate: [rrRoleGuard(['admin'])],
         data: {
           seo: {
             title: 'Announcements & Ticker Desk | Royal Rentals',
@@ -213,6 +245,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'home-content',
         component: RRHomeContentAdminComponent,
+        canActivate: [rrRoleGuard(['admin'])],
         data: {
           seo: {
             title: 'Homepage CMS & Banners | Royal Rentals',
@@ -224,6 +257,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'feedback',
         component: RRFeedbackSubmissionComponent,
+        canActivate: [rrRoleGuard(['admin', 'manager'])],
         data: {
           seo: {
             title: 'Feedback Desk | Royal Rentals',
@@ -235,6 +269,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'feedback/manage',
         component: RRFeedbackAdminComponent,
+        canActivate: [rrRoleGuard(['admin'])],
         data: {
           seo: {
             title: 'Feedback Management Desk | Royal Rentals',
@@ -246,6 +281,7 @@ export const RR_ROUTES: Routes = [
       {
         path: 'whatsapp-templates',
         component: RRWhatsAppTemplatesComponent,
+        canActivate: [rrRoleGuard(['admin'])],
         data: {
           seo: {
             title: 'WhatsApp Notifications & Templates | Royal Rentals',
@@ -256,6 +292,7 @@ export const RR_ROUTES: Routes = [
       },
       {
         path: 'reports',
+        canActivate: [rrRoleGuard(['admin', 'manager'])],
         loadComponent: () =>
           import(
             './components/dashboard/components/status-reports/status-reports.component'

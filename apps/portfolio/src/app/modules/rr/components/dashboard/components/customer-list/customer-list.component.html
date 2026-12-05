@@ -27,7 +27,7 @@
         </button>
       }
     </div>
-      @if (isAdmin()) {
+      @if (canManageCustomers()) {
         <button hlmBtn class="action-btn success flex items-center gap-1.5 shadow-sm h-9" (click)="openCreateModal()">
           <ng-icon name="lucidePlus"></ng-icon> <span>New Member</span>
         </button>
@@ -210,7 +210,7 @@
               >
                 <ng-icon name="lucideEye" class="size-3.5"></ng-icon>
               </button>
-              @if (isAdmin()) {
+              @if (canManageCustomers()) {
                 <button
                   hlmBtn
                   size="icon"
@@ -607,7 +607,7 @@
         <button hlmBtn variant="outline" type="button" (click)="closeModal()" class="h-9 px-4 text-xs sm:text-sm">
           {{ activeMode() === 'view' ? 'Close' : 'Cancel' }}
         </button>
-        @if (activeMode() !== 'view' && isAdmin()) {
+        @if (activeMode() !== 'view' && canManageCustomers()) {
           <button
             hlmBtn
             type="submit"
