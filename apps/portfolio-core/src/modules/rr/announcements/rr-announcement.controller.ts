@@ -20,7 +20,7 @@ export class RRAnnouncementController {
   static async updateTicker(req: IRRRequest, res: Response): Promise<void> {
     try {
       const ticker = await RRAnnouncementService.updateTicker(
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
@@ -37,7 +37,7 @@ export class RRAnnouncementController {
   static async createAnnouncement(req: IRRRequest, res: Response): Promise<void> {
     try {
       const created = await RRAnnouncementService.createAnnouncement(
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
@@ -48,7 +48,7 @@ export class RRAnnouncementController {
       });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
-      if (msg.includes('Title and description are required')) {
+      if (msg.includes('Title, description, and category are required') || msg.includes('required')) {
         res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
@@ -61,7 +61,7 @@ export class RRAnnouncementController {
       const id = String(req.params['id'] || '');
       const updated = await RRAnnouncementService.updateAnnouncement(
         id,
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
@@ -72,6 +72,10 @@ export class RRAnnouncementController {
       });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Invalid announcement ID')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;
@@ -89,9 +93,17 @@ export class RRAnnouncementController {
         req.userId || 'admin',
         req.userRole || 'admin',
       );
-      res.json(result);
+      res.json({
+        success: true,
+        isActive: result.isActive,
+        message: `Announcement ${result.isActive ? 'activated' : 'deactivated'}`,
+      });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Invalid announcement ID')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;
@@ -111,6 +123,10 @@ export class RRAnnouncementController {
       res.json({ success: true, message: 'Announcement item deleted successfully.' });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Invalid announcement ID')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;

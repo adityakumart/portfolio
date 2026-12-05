@@ -89,8 +89,11 @@ export class RRCustomerService {
    */
   static async getCustomerById(idOrMembershipId: string): Promise<IRegularCustomerMasked | null> {
     await connectMongoose();
+    const isMongoId = /^[0-9a-fA-F]{24}$/.test(idOrMembershipId);
     const customer = await RegularCustomer.findOne({
-      $or: [{ _id: idOrMembershipId }, { membershipId: idOrMembershipId }],
+      $or: isMongoId
+        ? [{ _id: idOrMembershipId }, { membershipId: idOrMembershipId.toUpperCase() }]
+        : [{ membershipId: idOrMembershipId.toUpperCase() }],
       isDeleted: { $ne: true },
     });
     return customer ? customer.toMaskedJSON() : null;
@@ -104,6 +107,18 @@ export class RRCustomerService {
     performedBy = 'STAFF',
     role = 'employee',
   ): Promise<IRegularCustomerMasked> {
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !body.firstName?.trim() ||
+      !body.lastName?.trim() ||
+      !body.fatherName?.trim() ||
+      !body.phone?.trim() ||
+      !body.address?.trim()
+    ) {
+      throw new Error('Validation Error: firstName, lastName, fatherName, phone, and address are required.');
+    }
+
     await connectMongoose();
 
     const cleanEmail = body.email?.trim().toLowerCase();

@@ -14,7 +14,7 @@ export class RRFeedbackController {
   static async submitFeedback(req: IRRRequest, res: Response): Promise<void> {
     try {
       const staffId = req.userId || 'STAFF';
-      const doc = await RRFeedbackService.submitFeedback(req.body, staffId, req.userRole);
+      const doc = await RRFeedbackService.submitFeedback(req.body || {}, staffId, req.userRole);
       res.status(201).json({
         success: true,
         message: 'Feedback submitted successfully. Thank you for helping us improve!',
@@ -75,13 +75,13 @@ export class RRFeedbackController {
       const id = String(req.params['id']);
       const updated = await RRFeedbackService.updateFeedbackStatus(
         id,
-        req.body,
+        req.body || {},
         req.userId || 'admin',
         req.userRole || 'admin',
       );
       res.json({
         success: true,
-        message: `Feedback ticket status updated to "${req.body.status}".`,
+        message: `Feedback ticket status updated to "${updated.status}".`,
         data: updated,
       });
     } catch (err: unknown) {

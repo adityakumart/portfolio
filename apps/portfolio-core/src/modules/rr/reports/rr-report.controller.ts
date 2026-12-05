@@ -19,7 +19,7 @@ export class RRReportController {
 
   static async logReportDownload(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const { format, filterSummary } = req.body;
+      const { format, filterSummary } = req.body || {};
       const staffName = req.user?.name || req.userId || 'Staff';
       await RRReportService.logReportDownload(
         format,
