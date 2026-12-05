@@ -75,8 +75,12 @@ export class RRAuthService {
     empId?: string;
     dob?: string;
   }): Promise<{ status: number; data: Record<string, unknown> }> {
-    const { username, password, empId, dob } = body;
-    const effectiveUsername = username || empId;
+    const { username, password, empId, dob } = body || {};
+    const validUsername = typeof username === 'string' && username ? username : undefined;
+    const validPassword = typeof password === 'string' && password ? password : undefined;
+    const validEmpId = typeof empId === 'string' && empId ? empId : undefined;
+    const validDob = typeof dob === 'string' && dob ? dob : undefined;
+    const effectiveUsername = validUsername || validEmpId;
     const empCol = await RRDb.getEmployeesCol();
 
     const handleFailedLogin = async (employee: IEmployee, failureReason: string) => {
@@ -99,7 +103,7 @@ export class RRAuthService {
     };
 
     // 1. Password / Credential Login
-    if (effectiveUsername && password) {
+    if (effectiveUsername && validPassword) {
       const emp = await empCol.findOne({
         $or: [{ id: effectiveUsername }, { email: effectiveUsername.toLowerCase() }],
         isDeleted: { $ne: true },
@@ -143,14 +147,14 @@ export class RRAuthService {
       }
 
       if (emp.passwordHash) {
-        const isMatch = await bcrypt.compare(password, emp.passwordHash);
+        const isMatch = await bcrypt.compare(validPassword, emp.passwordHash);
         if (!isMatch) {
           const isInitialLogin =
             emp.isFirstLogin === true || emp.mustChangePassword === true;
           if (
             (emp.role !== 'admin' || isInitialLogin) &&
             emp.dob &&
-            emp.dob === password
+            emp.dob === validPassword
           ) {
             // Permitted fallback
           } else {
@@ -158,7 +162,7 @@ export class RRAuthService {
           }
         }
       } else {
-        if (emp.dob !== password) {
+        if (emp.dob !== validPassword) {
           return await handleFailedLogin(emp, 'Invalid password');
         }
       }
@@ -172,8 +176,8 @@ export class RRAuthService {
     }
 
     // 2. Employee Login (empId & dob)
-    if (empId && dob) {
-      const emp = await empCol.findOne({ id: empId, isDeleted: { $ne: true } });
+    if (validEmpId && validDob) {
+      const emp = await empCol.findOne({ id: validEmpId, isDeleted: { $ne: true } });
       if (!emp) {
         return {
           status: 401,
@@ -214,9 +218,9 @@ export class RRAuthService {
         };
       }
 
-      let isDobValid = emp.dob === dob;
+      let isDobValid = emp.dob === validDob;
       if (!isDobValid && emp.passwordHash) {
-        isDobValid = await bcrypt.compare(dob, emp.passwordHash);
+        isDobValid = await bcrypt.compare(validDob, emp.passwordHash);
       }
 
       if (!isDobValid) {
@@ -398,10 +402,15 @@ export class RRAuthService {
     return {
       status: 200,
       data: {
+        user: {
+          id: emp.id,
+          firstName: emp.firstName,
+          lastName: emp.lastName,
+          email: emp.email,
+          role: emp.role,
+        },
         role: emp.role,
         status: emp.status || 'active',
-        id: emp.id,
-        name: `${emp.firstName} ${emp.lastName}`.trim(),
         ...policy,
       },
     };
