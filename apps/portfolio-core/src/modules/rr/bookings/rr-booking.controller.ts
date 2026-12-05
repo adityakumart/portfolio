@@ -116,7 +116,11 @@ export class RRBookingController {
         res.status(403).json({ error: 'Forbidden', message: msg });
         return;
       }
-      if (msg.includes('required') || msg.includes('must be after')) {
+      if (msg.includes('Invalid pickupDateTime')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
+      if (msg.includes('required') || msg.includes('must be after') || msg.includes('Invalid pickupDateTime')) {
         res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
@@ -217,6 +221,10 @@ export class RRBookingController {
       const msg = getErrorMessage(err);
       if (msg.includes('Backdated bookings')) {
         res.status(403).json({ error: 'Forbidden', message: msg });
+        return;
+      }
+      if (msg.includes('Invalid pickupDateTime')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
       if (msg.includes('not found')) {

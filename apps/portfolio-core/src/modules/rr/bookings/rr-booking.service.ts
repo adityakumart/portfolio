@@ -10,6 +10,44 @@ import { IRRWhatsAppTemplateId } from '@portfolio/shared-types';
 
 export class RRBookingService {
   /**
+   * Enforces role-based backdated pickup restrictions: only 'admin' and 'manager'
+   * may create or modify bookings with a pickupDateTime earlier than the 5-minute buffer.
+   * When editing an existing booking, keeping the original pickupDateTime unchanged is allowed.
+   */
+  private static assertPickupDateAllowedForRole(
+    pickupDateTime: unknown,
+    userRole: string,
+    existingPickupDateTime?: string | null,
+  ): void {
+    const isBackdateAllowed = userRole === 'admin' || userRole === 'manager';
+    if (isBackdateAllowed) {
+      return;
+    }
+    if (pickupDateTime === undefined || pickupDateTime === null || String(pickupDateTime).trim() === '') {
+      return;
+    }
+
+    const newPickupTime = new Date(String(pickupDateTime)).getTime();
+    if (isNaN(newPickupTime)) {
+      throw new Error('Invalid pickupDateTime format.');
+    }
+
+    if (existingPickupDateTime) {
+      const existingPickupTime = new Date(existingPickupDateTime).getTime();
+      if (!isNaN(existingPickupTime) && newPickupTime === existingPickupTime) {
+        return;
+      }
+    }
+
+    const nowBuffer = Date.now() - 5 * 60 * 1000;
+    if (newPickupTime < nowBuffer) {
+      throw new Error(
+        'Backdated bookings are allowed for Manager and Admin roles only. Employees cannot select dates in the past.',
+      );
+    }
+  }
+
+  /**
    * Sweeps and auto-closes advance reservations idle for > 2 hours past scheduled pickup time.
    */
   static async autoCloseIdleAdvanceBookings(): Promise<{
@@ -311,15 +349,7 @@ export class RRBookingService {
 
     const isAdvanceReservation = bookingData.status === 'reserved';
 
-    if (userRole === 'employee' && bookingData.pickupDateTime) {
-      const pickupTime = new Date(bookingData.pickupDateTime).getTime();
-      const nowBuffer = Date.now() - 5 * 60 * 1000;
-      if (!isNaN(pickupTime) && pickupTime < nowBuffer) {
-        throw new Error(
-          'Backdated bookings are allowed for Manager and Admin roles only. Employees cannot select dates in the past.',
-        );
-      }
-    }
+    this.assertPickupDateAllowedForRole(bookingData.pickupDateTime, userRole);
 
     if (isAdvanceReservation) {
       if (!bookingData.pickupDateTime || !bookingData.returnDateTime) {
@@ -714,20 +744,11 @@ export class RRBookingService {
     delete updateData['id'];
     delete updateData['createdAt'];
 
-    if (userRole === 'employee' && updateData['pickupDateTime']) {
-      const newPickupTime = new Date(updateData['pickupDateTime'] as string).getTime();
-      const existingPickupTime = booking.pickupDateTime
-        ? new Date(booking.pickupDateTime).getTime()
-        : 0;
-      if (newPickupTime !== existingPickupTime) {
-        const nowBuffer = Date.now() - 5 * 60 * 1000;
-        if (!isNaN(newPickupTime) && newPickupTime < nowBuffer) {
-          throw new Error(
-            'Backdated bookings are allowed for Manager and Admin roles only. Employees cannot select dates in the past.',
-          );
-        }
-      }
-    }
+    this.assertPickupDateAllowedForRole(
+      updateData['pickupDateTime'],
+      userRole,
+      booking.pickupDateTime,
+    );
 
     if (
       updateData['status'] === 'active' ||

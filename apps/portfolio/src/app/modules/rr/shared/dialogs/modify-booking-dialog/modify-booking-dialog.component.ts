@@ -28,6 +28,7 @@ import { AadharVisiblePipe } from '../../utils/aadhar-mask.util';
 import {
   getMinPickupDateTimeString,
   backdateValidator,
+  isBackdateAllowedRole,
 } from '../../utils/date-validation.util';
 
 export interface ModifyBookingDialogContext {
@@ -84,10 +85,9 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
   // Role & Backdated Booking Restriction State
   currentUser = computed(() => this.rrApi.currentUser());
-  isBackdateAllowed = computed(() => {
-    const role = this.currentUser()?.role;
-    return role === 'admin' || role === 'manager';
-  });
+  isBackdateAllowed = computed(() =>
+    isBackdateAllowedRole(this.currentUser()?.role)
+  );
   minPickupDateTime = computed(() => {
     return this.isBackdateAllowed() ? null : getMinPickupDateTimeString();
   });
@@ -119,7 +119,14 @@ export class RRModifyBookingDialogComponent implements OnInit {
       id: [''],
       pickupDateTime: [
         '',
-        [Validators.required, backdateValidator(() => this.isBackdateAllowed())],
+        [
+          Validators.required,
+          backdateValidator(
+            () => this.isBackdateAllowed(),
+            5,
+            () => this.selectedBooking()?.pickupDateTime
+          ),
+        ],
       ],
       durationDays: ['0', Validators.required],
       durationHours: ['0', Validators.required],

@@ -4,6 +4,7 @@ import {
   injectRRSession,
   clearRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
 } from '../rr-test.helper';
 
@@ -152,32 +153,65 @@ test.describe('RR Module - Shared Components & Booking Dialogs', () => {
       }
     });
 
-    test('should enforce backdated booking restrictions for Employee role and allow for Admin role', async ({ page }) => {
+    test('should enforce backdated booking restrictions for Employee role and allow Manager & Admin roles in Modify Booking', async ({ page }) => {
+      // 1. Employee session: min attribute set, unchanged past date permits editing other fields, changing to past date fails
       const modifyBtn = page.locator('button[hlmTooltip="Modify Details"], button[hlmTooltip="Modify Booking"]').first();
-      if (await modifyBtn.isVisible().catch(() => false)) {
-        await modifyBtn.click();
+      await expect(modifyBtn).toBeVisible({ timeout: 5000 });
+      await modifyBtn.click();
 
-        const dialog = page.locator('app-rr-modify-booking-dialog, div[role="dialog"]').first();
+      let dialog = page.locator('app-rr-modify-booking-dialog, div[role="dialog"]').first();
+      await expect(dialog).toBeVisible({ timeout: 5000 });
+
+      let pickupInput = dialog.locator('input[formControlName="pickupDateTime"]');
+      await expect(pickupInput).toBeVisible();
+
+      const employeeMinAttr = await pickupInput.getAttribute('min');
+      expect(employeeMinAttr).toBeTruthy();
+
+      const saveBtn = dialog.locator('button:has-text("Save Changes")');
+      const amountPaidInput = dialog.locator('input[formControlName="amountPaid"]');
+      const initialPaid = await amountPaidInput.inputValue();
+      await amountPaidInput.fill(initialPaid === '100' ? '200' : '100');
+      await expect(saveBtn).toBeEnabled();
+
+      await pickupInput.fill('2020-01-01T10:00');
+      await pickupInput.blur();
+
+      const errorMsg = dialog.getByText('Backdated bookings are allowed for Manager & Admin roles only.');
+      await expect(errorMsg).toBeVisible();
+      await expect(saveBtn).toBeDisabled();
+
+      const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
+      if (await closeBtn.isVisible()) {
+        await closeBtn.click();
+      }
+
+      // 2. Manager & Admin sessions: no min attribute and past dates are allowed
+      for (const privilegedUser of [MOCK_MANAGER_USER, MOCK_ADMIN_USER]) {
+        await injectRRSession(page, { user: privilegedUser });
+        await page.goto('/user/rr/booking/list');
+        await page.waitForLoadState('domcontentloaded');
+
+        const btn = page.locator('button[hlmTooltip="Modify Details"], button[hlmTooltip="Modify Booking"]').first();
+        await expect(btn).toBeVisible({ timeout: 5000 });
+        await btn.click();
+
+        dialog = page.locator('app-rr-modify-booking-dialog, div[role="dialog"]').first();
         await expect(dialog).toBeVisible({ timeout: 5000 });
 
-        const pickupInput = dialog.locator('input[formControlName="pickupDateTime"]');
+        pickupInput = dialog.locator('input[formControlName="pickupDateTime"]');
         await expect(pickupInput).toBeVisible();
+        expect(await pickupInput.getAttribute('min')).toBeNull();
 
-        // 1. Employee session: min attribute must be set
-        const minAttr = await pickupInput.getAttribute('min');
-        expect(minAttr).toBeTruthy();
-
-        // 2. Setting a past date should trigger validation error
         await pickupInput.fill('2020-01-01T10:00');
         await pickupInput.blur();
+        await expect(
+          dialog.getByText('Backdated bookings are allowed for Manager & Admin roles only.')
+        ).not.toBeVisible();
 
-        const errorMsg = dialog.getByText('Backdated bookings are allowed for Manager & Admin roles only.');
-        await expect(errorMsg).toBeVisible();
-
-        // Close dialog
-        const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
-        if (await closeBtn.isVisible()) {
-          await closeBtn.click();
+        const dismiss = dialog.locator('button[aria-label="Close dialog"]').first();
+        if (await dismiss.isVisible()) {
+          await dismiss.click();
         }
       }
     });
@@ -231,6 +265,98 @@ test.describe('RR Module - Shared Components & Booking Dialogs', () => {
       const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
       if (await closeBtn.isVisible()) {
         await closeBtn.click();
+      }
+    });
+  });
+
+  test.describe('New & Reserve Booking Dialogs - Role-Based Backdate Restrictions', () => {
+    test('should restrict backdated pickup in New Booking for Employee and allow Manager & Admin', async ({ page }) => {
+      await setupRRRouteMocks(page);
+
+      for (const { user, expectRestricted } of [
+        { user: MOCK_EMPLOYEE_USER, expectRestricted: true },
+        { user: MOCK_MANAGER_USER, expectRestricted: false },
+        { user: MOCK_ADMIN_USER, expectRestricted: false },
+      ]) {
+        await injectRRSession(page, { user });
+        await page.goto('/user/rr/booking/list');
+        await page.waitForLoadState('domcontentloaded');
+
+        const createBtn = page.getByRole('button', { name: 'Create New Booking' });
+        await expect(createBtn).toBeVisible({ timeout: 5000 });
+        await createBtn.click();
+
+        const dialog = page.locator('app-rr-new-booking-dialog, div[role="dialog"]').first();
+        await expect(dialog).toBeVisible({ timeout: 5000 });
+
+        const pickupInput = dialog.locator('input[formControlName="pickupDateTime"]');
+        await expect(pickupInput).toBeVisible();
+
+        if (expectRestricted) {
+          expect(await pickupInput.getAttribute('min')).toBeTruthy();
+        } else {
+          expect(await pickupInput.getAttribute('min')).toBeNull();
+        }
+
+        await pickupInput.fill('2020-01-01T10:00');
+        await pickupInput.blur();
+
+        const errorMsg = dialog.getByText('Backdated bookings are allowed for Manager & Admin roles only.');
+        if (expectRestricted) {
+          await expect(errorMsg).toBeVisible();
+        } else {
+          await expect(errorMsg).not.toBeVisible();
+        }
+
+        const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
+        if (await closeBtn.isVisible()) {
+          await closeBtn.click();
+        }
+      }
+    });
+
+    test('should restrict backdated pickup in Reserve Booking for Employee and allow Manager & Admin', async ({ page }) => {
+      await setupRRRouteMocks(page);
+
+      for (const { user, expectRestricted } of [
+        { user: MOCK_EMPLOYEE_USER, expectRestricted: true },
+        { user: MOCK_MANAGER_USER, expectRestricted: false },
+        { user: MOCK_ADMIN_USER, expectRestricted: false },
+      ]) {
+        await injectRRSession(page, { user });
+        await page.goto('/user/rr/booking/advance');
+        await page.waitForLoadState('domcontentloaded');
+
+        const reserveBtn = page.getByRole('button', { name: 'Reserve Booking' });
+        await expect(reserveBtn).toBeVisible({ timeout: 5000 });
+        await reserveBtn.click();
+
+        const dialog = page.locator('app-rr-reserve-booking-dialog, div[role="dialog"]').first();
+        await expect(dialog).toBeVisible({ timeout: 5000 });
+
+        const pickupInput = dialog.locator('input[formControlName="pickupDateTime"]');
+        await expect(pickupInput).toBeVisible();
+
+        if (expectRestricted) {
+          expect(await pickupInput.getAttribute('min')).toBeTruthy();
+        } else {
+          expect(await pickupInput.getAttribute('min')).toBeNull();
+        }
+
+        await pickupInput.fill('2020-01-01T10:00');
+        await pickupInput.blur();
+
+        const errorMsg = dialog.getByText('Backdated bookings are allowed for Manager & Admin roles only.');
+        if (expectRestricted) {
+          await expect(errorMsg).toBeVisible();
+        } else {
+          await expect(errorMsg).not.toBeVisible();
+        }
+
+        const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
+        if (await closeBtn.isVisible()) {
+          await closeBtn.click();
+        }
       }
     });
   });
