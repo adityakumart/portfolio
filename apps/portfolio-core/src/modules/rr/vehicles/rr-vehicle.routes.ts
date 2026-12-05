@@ -39,7 +39,7 @@ rrVehicleRouter.get('/', authenticateRRToken, RRVehicleController.getVehicles);
 
 // CRUD
 rrVehicleRouter.post('/', authenticateRRToken, requireAdmin, RRVehicleController.createVehicle);
-rrVehicleRouter.put('/:id', authenticateRRToken, requireAdmin, RRVehicleController.updateVehicle);
+rrVehicleRouter.put('/:id', authenticateRRToken, RRVehicleController.updateVehicle);
 rrVehicleRouter.delete('/:id', authenticateRRToken, requireAdmin, RRVehicleController.deleteVehicle);
 
 export { rrVehicleRouter };

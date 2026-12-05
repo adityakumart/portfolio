@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateRRToken, requireAdmin } from '../rr.middleware';
+import { authenticateRRToken } from '../rr.middleware';
 import { RRBookingController } from './rr-booking.controller';
 
 const rrBookingRouter = Router();
@@ -21,6 +21,6 @@ rrBookingRouter.post('/:id/customer-intimation', authenticateRRToken, RRBookingC
 rrBookingRouter.get('/', authenticateRRToken, RRBookingController.getBookings);
 rrBookingRouter.post('/', authenticateRRToken, RRBookingController.createBooking);
 rrBookingRouter.put('/:id', authenticateRRToken, RRBookingController.updateBooking);
-rrBookingRouter.delete('/:id', authenticateRRToken, requireAdmin, RRBookingController.deleteBooking);
+rrBookingRouter.delete('/:id', authenticateRRToken, RRBookingController.deleteBooking);
 
 export { rrBookingRouter };

@@ -17,8 +17,8 @@ export class RRBookingController {
       const result = await RRBookingService.autoCloseIdleAdvanceBookings();
       res.json({
         success: true,
-        message: `Auto-closed ${result.closedCount} idle advance bookings`,
-        ...result,
+        message: `Auto-close sweep executed. Closed ${result.closedCount} idle advance booking(s).`,
+        result,
       });
     } catch (err: unknown) {
       res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });
@@ -70,10 +70,12 @@ export class RRBookingController {
 
   static async getBookingVehiclesAutocomplete(req: IRRRequest, res: Response): Promise<void> {
     try {
-      const { q, query, search } = req.query;
+      const { q, query, search, limit, status } = req.query;
       const searchQuery = (q || query || search || '') as string;
       const list = await RRVehicleService.getBookingVehiclesAutocomplete({
         search: searchQuery,
+        limit: limit !== undefined ? String(limit) : undefined,
+        status: typeof status === 'string' ? status : undefined,
       });
       res.json(list);
     } catch (err: unknown) {
@@ -88,7 +90,7 @@ export class RRBookingController {
       const clientBaseUrl = originHeader || refererHeader || undefined;
 
       const newBooking = await RRBookingService.createBooking(
-        req.body,
+        req.body || {},
         req.userId,
         req.userRole,
         clientBaseUrl,
@@ -96,10 +98,25 @@ export class RRBookingController {
       res.status(201).json(newBooking);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Vehicle not found')) {
+        res.status(404).json({ error: 'Not Found', message: msg });
+        return;
+      }
+      if (msg.includes('Backdated bookings')) {
+        res.status(403).json({ error: 'Forbidden', message: msg });
+        return;
+      }
+      if (msg.includes('required') || msg.includes('must be after')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (
         msg.includes('already has an active') ||
+        msg.includes('already booked') ||
+        msg.includes('active rental') ||
+        msg.includes('currently in') ||
         msg.includes('schedule conflict') ||
-        msg.includes('overlapping') ||
+        msg.includes('overlap') ||
         msg.includes('not available') ||
         msg.includes('under maintenance')
       ) {
@@ -142,6 +159,10 @@ export class RRBookingController {
       res.json(result);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Only administrators can delete')) {
+        res.status(403).json({ error: 'Forbidden', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;
@@ -153,12 +174,16 @@ export class RRBookingController {
   static async closeAdvanceBooking(req: IRRRequest, res: Response): Promise<void> {
     try {
       const id = String(req.params['id'] || '');
-      const updated = await RRBookingService.closeAdvanceBooking(id, req.body, req.userId, req.userRole);
+      const updated = await RRBookingService.closeAdvanceBooking(id, req.body || {}, req.userId, req.userRole);
       res.json(updated);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
+        return;
+      }
+      if (msg.includes('Only advance reservations')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
         return;
       }
       res.status(500).json({ error: 'Internal Server Error', message: msg });
@@ -174,7 +199,7 @@ export class RRBookingController {
 
       const updated = await RRBookingService.updateBooking(
         id,
-        req.body,
+        req.body || {},
         req.userId,
         req.userRole,
         clientBaseUrl,
@@ -182,6 +207,10 @@ export class RRBookingController {
       res.json(updated);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('Backdated bookings')) {
+        res.status(403).json({ error: 'Forbidden', message: msg });
+        return;
+      }
       if (msg.includes('not found')) {
         res.status(404).json({ error: 'Not Found', message: msg });
         return;
@@ -197,8 +226,17 @@ export class RRBookingController {
   static async recordCustomerIntimation(req: IRRRequest, res: Response): Promise<void> {
     try {
       const id = String(req.params['id'] || '');
-      const result = await RRBookingService.recordCustomerIntimation(id, req.body, req.userId, req.userRole);
-      res.json(result);
+      const result = await RRBookingService.recordCustomerIntimation(
+        id,
+        req.body || {},
+        req.userId,
+        req.userRole,
+      );
+      res.json({
+        success: true,
+        message: 'Customer intimation recorded successfully',
+        ...result,
+      });
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
       if (msg.includes('not found')) {
@@ -255,7 +293,7 @@ export class RRBookingController {
   static async sendWhatsApp(req: IRRRequest, res: Response): Promise<void> {
     try {
       const bookingId = String(req.params['id'] || '');
-      const { templateType, customText } = req.body;
+      const { templateType, customText } = req.body || {};
 
       if (!templateType) {
         res.status(400).json({ error: 'Bad Request', message: 'templateType is required.' });

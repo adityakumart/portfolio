@@ -152,6 +152,10 @@ export class RRVehicleService {
     performedBy = 'admin',
     performedRole = 'admin',
   ): Promise<IVehicle> {
+    if (!data || typeof data !== 'object' || typeof data.regNo !== 'string' || !data.regNo.trim()) {
+      throw new Error('Vehicle registration number (regNo) is required.');
+    }
+
     const col = await RRDb.getVehiclesCol();
 
     const existing = await col.findOne({
@@ -212,23 +216,24 @@ export class RRVehicleService {
     performedBy = 'admin',
     performedRole = 'admin',
   ): Promise<IVehicle> {
+    const safeUpdate = { ...(updateData || {}) };
     const col = await RRDb.getVehiclesCol();
     const vehicle = await col.findOne({ regNo });
     if (!vehicle || vehicle.isDeleted) {
       throw new Error('Vehicle not found or has been deleted');
     }
 
-    delete updateData['_id'];
-    delete updateData['regNo'];
-    delete updateData['createdAt'];
+    delete safeUpdate['_id'];
+    delete safeUpdate['regNo'];
+    delete safeUpdate['createdAt'];
 
-    const modifiedFields = Object.keys(updateData).filter((k) => k !== 'updatedAt');
+    const modifiedFields = Object.keys(safeUpdate).filter((k) => k !== 'updatedAt');
 
     await col.updateOne(
       { regNo },
       {
         $set: {
-          ...updateData,
+          ...safeUpdate,
           updatedAt: new Date().toISOString(),
         },
       },

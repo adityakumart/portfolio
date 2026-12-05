@@ -45,13 +45,17 @@ export class RRVehicleController {
   static async createVehicle(req: IRRRequest, res: Response): Promise<void> {
     try {
       const newVehicle = await RRVehicleService.createVehicle(
-        req.body,
+        req.body || {},
         req.userId || 'system',
         req.userRole || 'admin',
       );
       res.status(201).json(newVehicle);
     } catch (err: unknown) {
       const msg = getErrorMessage(err);
+      if (msg.includes('required')) {
+        res.status(400).json({ error: 'Bad Request', message: msg });
+        return;
+      }
       if (msg.includes('already exists')) {
         res.status(409).json({ error: 'Conflict', message: msg });
         return;
@@ -65,7 +69,7 @@ export class RRVehicleController {
       const id = String(req.params['id'] || '');
       const updated = await RRVehicleService.updateVehicle(
         id,
-        req.body,
+        req.body || {},
         req.userId || 'system',
         req.userRole || 'admin',
       );
