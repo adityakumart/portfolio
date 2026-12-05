@@ -79,4 +79,50 @@ test.describe('Standalone portfolio-rr - Root-Based RoadReady Routing', () => {
     await page.waitForURL(/\/vehicle\/list$/, { timeout: 10000 });
     await expect(page).toHaveURL(/\/vehicle\/list$/);
   });
+
+  test('renders fixed bottom theme toggle and profile icon in standalone RR sidebar while nav scrolls', async ({ page }) => {
+    await setupRRRouteMocks(page);
+    await injectRRSession(page, { user: MOCK_ADMIN_USER });
+
+    await page.setViewportSize({ width: 1280, height: 520 });
+    await page.goto('/dashboard');
+    await page.waitForLoadState('domcontentloaded');
+
+    const sidebar = page.locator('aside.sidebar');
+    const toggleBtn = sidebar.locator('.sidebar-toggle-btn');
+    await expect(toggleBtn).toBeVisible();
+    await toggleBtn.click();
+    await expect(sidebar).not.toHaveClass(/collapsed/);
+
+    const sidebarScroll = sidebar.locator('.sidebar-scroll');
+    const sidebarFooter = sidebar.locator('.sidebar-footer');
+    await expect(sidebarFooter).toBeVisible();
+
+    const layoutMetrics = await page.evaluate(() => {
+      const asideEl = document.querySelector('aside.sidebar')!;
+      const scrollEl = document.querySelector('aside.sidebar .sidebar-scroll')!;
+      const footerEl = document.querySelector('aside.sidebar .sidebar-footer')!;
+      const asideRect = asideEl.getBoundingClientRect();
+      const footerRect = footerEl.getBoundingClientRect();
+      return {
+        scrollOverflowY: getComputedStyle(scrollEl).overflowY,
+        footerWithinBottom: footerRect.bottom <= asideRect.bottom + 1,
+      };
+    });
+    expect(layoutMetrics.scrollOverflowY).toBe('auto');
+    expect(layoutMetrics.footerWithinBottom).toBe(true);
+
+    const themeBtn = sidebarFooter.locator('button[aria-label="Toggle color theme"]');
+    await expect(themeBtn).toBeVisible();
+    const initialDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    await themeBtn.click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(!initialDark);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('darkMode'))).toBe(String(!initialDark));
+
+    const profileBtn = sidebarFooter.locator('button[aria-label="Open sidebar profile menu"]');
+    await expect(profileBtn).toBeVisible();
+    await profileBtn.click();
+    await expect(page.getByRole('menuitem', { name: /View Profile/i })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Logout/i })).toBeVisible();
+  });
 });
