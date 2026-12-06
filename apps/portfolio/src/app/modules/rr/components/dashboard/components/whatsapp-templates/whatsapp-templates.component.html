@@ -225,12 +225,21 @@
 
             <!-- Live Phone Preview Simulation -->
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-2">
-                Simulated Customer Device Preview:
-              </span>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Simulated Customer Device Preview:
+                </span>
+                <button
+                  type="button"
+                  (click)="showRawPreview.set(!showRawPreview())"
+                  class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md border border-border bg-muted/50 hover:bg-muted text-foreground transition-colors cursor-pointer"
+                >
+                  {{ showRawPreview() ? 'Show Sample Data' : 'Show Raw Placeholders' }}
+                </button>
+              </div>
               <div class="max-w-md p-4 rounded-2xl bg-emerald-950/10 dark:bg-slate-950/60 border border-emerald-500/20 shadow-inner">
                 <div class="p-3 rounded-2xl bg-card border border-border text-xs leading-relaxed whitespace-pre-line text-foreground shadow-sm">
-                  {{ tpl.templateText }}
+                  {{ getSimulatedPreviewText() }}
                 </div>
               </div>
             </div>
@@ -313,6 +322,21 @@
             />
           </div>
 
+          <!-- 5. Advance Reservation Instant -->
+          <div class="pt-3 flex items-start justify-between gap-4">
+            <div>
+              <span class="font-bold text-xs text-foreground block">Instant Advance Reservation Confirmation</span>
+              <span class="text-xs text-muted-foreground leading-snug block">
+                Sends a WhatsApp reservation summary to customer mobile immediately when an advance booking is created.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              [(ngModel)]="config.generalSettings.sendAutomaticReserveConfirmation"
+              class="rounded border-border text-emerald-600 focus:ring-emerald-500 h-5 w-5 mt-1 shrink-0"
+            />
+          </div>
+
           <!-- 5. End Booking Invoice with 24h link -->
           <div class="pt-3 flex items-start justify-between gap-4">
             <div>
@@ -347,6 +371,7 @@
           <label hlmLabel class="text-xs font-bold block mb-1">WhatsApp Provider</label>
           <select
             [(ngModel)]="config.provider"
+            (ngModelChange)="ensureProviderConfigObjects()"
             class="w-full rounded-xl border border-border bg-card p-2 text-xs text-foreground"
           >
             <option value="manual_only">Manual Only / Direct WhatsApp Web (wa.me) [Zero Setup]</option>
@@ -366,6 +391,34 @@
             <div>
               <label class="text-[10px] uppercase font-semibold text-muted-foreground block mb-1">System User Access Token</label>
               <input hlmInput type="password" [(ngModel)]="config.metaConfig!.accessToken" placeholder="EAAB..." class="text-xs h-8" />
+            </div>
+          </div>
+        }
+
+        @if (config.provider === 'twilio') {
+          <div class="space-y-3 p-3.5 rounded-xl bg-muted/30 border border-border text-xs">
+            <span class="font-bold text-foreground block">Twilio WhatsApp Credentials</span>
+            <div>
+              <label class="text-[10px] uppercase font-semibold text-muted-foreground block mb-1">Account SID</label>
+              <input hlmInput [(ngModel)]="config.twilioConfig!.accountSid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="text-xs h-8 font-mono" />
+            </div>
+            <div>
+              <label class="text-[10px] uppercase font-semibold text-muted-foreground block mb-1">Auth Token</label>
+              <input hlmInput type="password" [(ngModel)]="config.twilioConfig!.authToken" placeholder="Twilio Auth Token" class="text-xs h-8" />
+            </div>
+            <div>
+              <label class="text-[10px] uppercase font-semibold text-muted-foreground block mb-1">WhatsApp From Number</label>
+              <input hlmInput [(ngModel)]="config.twilioConfig!.fromNumber" placeholder="whatsapp:+14155238886" class="text-xs h-8 font-mono" />
+            </div>
+          </div>
+        }
+
+        @if (config.provider === 'custom_webhook') {
+          <div class="space-y-3 p-3.5 rounded-xl bg-muted/30 border border-border text-xs">
+            <span class="font-bold text-foreground block">Custom Webhook Endpoint</span>
+            <div>
+              <label class="text-[10px] uppercase font-semibold text-muted-foreground block mb-1">Webhook POST URL</label>
+              <input hlmInput [(ngModel)]="config.customWebhookUrl" placeholder="https://your-gateway.example.com/whatsapp/send" class="text-xs h-8 font-mono" />
             </div>
           </div>
         }

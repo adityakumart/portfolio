@@ -91,6 +91,7 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
 
   config: IRRWhatsAppConfig = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
   selectedTemplateId = signal<IRRWhatsAppTemplateId>('new_booking');
+  showRawPreview = signal<boolean>(false);
 
   // Test console
   testPhone = signal<string>('');
@@ -188,12 +189,57 @@ export class RRWhatsAppTemplatesComponent implements OnInit {
             }
           }
         }
+        this.ensureProviderConfigObjects();
       }
     } catch (err: unknown) {
       toast.error('Could not load WhatsApp settings: ' + ((err as { error?: { message?: string }; message?: string })?.error?.message || ((err as { message?: string })?.message || String(err))));
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  ensureProviderConfigObjects() {
+    if (!this.config.metaConfig) {
+      this.config.metaConfig = { phoneNumberId: '', accessToken: '', businessAccountId: '' };
+    }
+    if (!this.config.twilioConfig) {
+      this.config.twilioConfig = { accountSid: '', authToken: '', fromNumber: '' };
+    }
+    if (this.config.customWebhookUrl === undefined) {
+      this.config.customWebhookUrl = '';
+    }
+  }
+
+  getSimulatedPreviewText(): string {
+    const raw = this.currentTemplate?.templateText || '';
+    if (this.showRawPreview()) {
+      return raw;
+    }
+
+    const general = this.config.generalSettings;
+    const sampleVars: Record<string, string> = {
+      customerName: 'Suresh Varma',
+      customerPhone: '9876543210',
+      bookingId: 'RR-2026-1042',
+      vehicleName: 'Swift Dzire',
+      vehicleManufacturer: 'Maruti Suzuki',
+      vehicleRegNo: 'AP-05-AA-1234',
+      pickupDate: '06-12-2026',
+      pickupTime: '10:00 AM',
+      returnDate: '08-12-2026',
+      returnTime: '10:00 AM',
+      finalRentalAmount: '5500',
+      amountPaid: '3000',
+      pendingAmount: '2500',
+      invoiceLink: 'https://roadready.app/user/rr/invoice/sample-24h-token',
+      companyName: general?.companyName || 'RoadReady Car Rentals',
+      supportPhone: general?.supportPhoneNumber || '+91 98765 43210',
+      depotAddress: general?.depotAddress || 'Main Depot, Airport Road',
+    };
+
+    return raw.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key) => {
+      return sampleVars[key] !== undefined ? sampleVars[key] : match;
+    });
   }
 
   selectTemplate(id: IRRWhatsAppTemplateId) {
