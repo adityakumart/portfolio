@@ -44,7 +44,7 @@ import {
 } from '@ng-icons/lucide';
 import { Router, RouterLink } from '@angular/router';
 import { HlmDialogService } from '@spartan-ng/hel/dialog';
-import { IVehicle, IBooking, IRRDashboardStats, ILog, IRRWhatsAppTemplateId, IVehiclePricing } from '@portfolio/shared-types';
+import { IVehicle, IBooking, IRRDashboardStats, ILog, IRRWhatsAppTemplateId, IRRWhatsAppConfig, IRRDashboardCardKey, IVehiclePricing } from '@portfolio/shared-types';
 import { RRInvoicePdfService } from '../../../../services/rr-invoice-pdf.service';
 import {
   RRVehicleCardComponent,
@@ -54,6 +54,8 @@ import {
   RRReserveBookingDialogComponent,
   RRWhatsAppPreviewDialogComponent,
   RRUpdateVehicleAvailabilityDialogComponent,
+  IRRCardWhatsAppAction,
+  resolveCardWhatsAppActions,
 } from '../../../../shared';
 import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe';
 
@@ -128,6 +130,7 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
   vehicles = signal<IVehicle[]>([]);
   bookings = signal<IBooking[]>([]);
   recentLogs = signal<ILog[]>([]);
+  whatsappConfig = signal<IRRWhatsAppConfig | null>(null);
   isAdmin = computed(() => this.rrApi.currentUser()?.role === 'admin');
   isManagerOrAdmin = computed(() => this.rrApi.isManagerOrAdmin());
 
@@ -155,9 +158,28 @@ export class RRStatsViewComponent implements OnInit, OnDestroy {
     this.loadBookings();
     this.loadStats();
     this.loadRecentLogs();
+    this.loadWhatsAppConfig();
     this.timeTickerInterval = setInterval(() => {
       this.currentTime.set(new Date());
     }, 10000);
+  }
+
+  async loadWhatsAppConfig() {
+    try {
+      const cfg = await this.rrApi.getWhatsAppConfig();
+      if (cfg) {
+        this.whatsappConfig.set(cfg);
+      }
+    } catch {
+      // Fallback to default card actions if config endpoint is unavailable
+    }
+  }
+
+  getCardWhatsAppActions(
+    cardKey: IRRDashboardCardKey,
+    fallback: IRRWhatsAppTemplateId[],
+  ): IRRCardWhatsAppAction[] {
+    return resolveCardWhatsAppActions(this.whatsappConfig(), cardKey, fallback);
   }
 
   ngOnDestroy() {

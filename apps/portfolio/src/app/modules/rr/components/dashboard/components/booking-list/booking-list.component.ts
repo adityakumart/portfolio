@@ -31,8 +31,12 @@ import {
   lucideMail,
   lucideAlertCircle,
   lucideMessageSquare,
+  lucideCar,
+  lucideCalendarClock,
+  lucideBellRing,
+  lucideReceipt,
 } from '@ng-icons/lucide';
-import { IBooking, IVehicle, ICustomerIntimation, IRRWhatsAppTemplateId } from '@portfolio/shared-types';
+import { IBooking, IVehicle, ICustomerIntimation, IRRWhatsAppTemplateId, IRRWhatsAppConfig } from '@portfolio/shared-types';
 import { RRApiService } from '../../../../services/rr-api.service';
 import { RRInvoicePdfService } from '../../../../services/rr-invoice-pdf.service';
 import {
@@ -42,6 +46,8 @@ import {
   RRModifyBookingDialogComponent,
   RRWhatsAppPreviewDialogComponent,
   AadharVisiblePipe,
+  IRRCardWhatsAppAction,
+  resolveCardWhatsAppActions,
 } from '../../../../shared';
 import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe';
 
@@ -83,6 +89,10 @@ import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe'
       lucideMail,
       lucideAlertCircle,
       lucideMessageSquare,
+      lucideCar,
+      lucideCalendarClock,
+      lucideBellRing,
+      lucideReceipt,
     }),
   ],
   templateUrl: './booking-list.component.html',
@@ -97,6 +107,7 @@ export class RRBookingListComponent implements OnInit, OnDestroy {
   // Collections data
   bookings = signal<IBooking[]>([]);
   vehicles = signal<IVehicle[]>([]);
+  whatsappConfig = signal<IRRWhatsAppConfig | null>(null);
 
   currentTime = signal<Date>(new Date());
   private timeTickerInterval: ReturnType<typeof setInterval> | null = null;
@@ -121,6 +132,7 @@ export class RRBookingListComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadBookings();
     this.loadVehicles();
+    this.loadWhatsAppConfig();
 
     this.route.queryParams.subscribe((params) => {
       const regNo = params['vehicleRegNo'];
@@ -302,6 +314,26 @@ export class RRBookingListComponent implements OnInit, OnDestroy {
     notes: ['', [Validators.required, Validators.minLength(3)]],
     expectedReturnDateTime: [''],
   });
+
+  async loadWhatsAppConfig() {
+    try {
+      const cfg = await this.rrApi.getWhatsAppConfig();
+      if (cfg) {
+        this.whatsappConfig.set(cfg);
+      }
+    } catch {
+      // Fallback to default action if config is unavailable
+    }
+  }
+
+  getBookingWhatsAppActions(booking: IBooking): IRRCardWhatsAppAction[] {
+    const hasPending = Number(booking.pendingAmount || 0) > 0;
+    return resolveCardWhatsAppActions(
+      this.whatsappConfig(),
+      hasPending ? 'payments' : 'bookings',
+      [hasPending ? 'pending_payment' : 'active_reminder'],
+    );
+  }
 
   openWhatsAppModal(booking: IBooking, templateType: IRRWhatsAppTemplateId = 'active_reminder') {
     const ref = this.dialog.open(RRWhatsAppPreviewDialogComponent, {

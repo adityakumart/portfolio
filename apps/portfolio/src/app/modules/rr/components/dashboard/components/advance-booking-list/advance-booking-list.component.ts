@@ -29,8 +29,10 @@ import {
   lucideXCircle,
   lucideAlertTriangle,
   lucideMessageSquare,
+  lucideBellRing,
+  lucideReceipt,
 } from '@ng-icons/lucide';
-import { IBooking, IVehicle } from '@portfolio/shared-types';
+import { IBooking, IVehicle, IRRWhatsAppConfig, IRRWhatsAppTemplateId } from '@portfolio/shared-types';
 import { RRApiService } from '../../../../services/rr-api.service';
 import {
   RRNewBookingDialogComponent,
@@ -38,6 +40,8 @@ import {
   RRCloseAdvanceBookingDialogComponent,
   RRWhatsAppPreviewDialogComponent,
   AadharVisiblePipe,
+  IRRCardWhatsAppAction,
+  resolveCardWhatsAppActions,
 } from '../../../../shared';
 import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe';
 
@@ -76,6 +80,8 @@ import { IndianDatePipe } from '../../../../../../shared/pipes/indian-date.pipe'
       lucideXCircle,
       lucideAlertTriangle,
       lucideMessageSquare,
+      lucideBellRing,
+      lucideReceipt,
     }),
   ],
   templateUrl: './advance-booking-list.component.html',
@@ -88,6 +94,7 @@ export class RRAdvanceBookingListComponent implements OnInit {
 
   bookings = signal<IBooking[]>([]);
   vehicles = signal<IVehicle[]>([]);
+  whatsappConfig = signal<IRRWhatsAppConfig | null>(null);
   searchQuery = signal<string>('');
 
   currentPage = signal(0);
@@ -122,6 +129,7 @@ export class RRAdvanceBookingListComponent implements OnInit {
   ngOnInit() {
     this.loadBookings();
     this.loadVehicles();
+    this.loadWhatsAppConfig();
 
     this.route.queryParams.subscribe((params) => {
       const regNo = params['vehicleRegNo'];
@@ -249,11 +257,33 @@ export class RRAdvanceBookingListComponent implements OnInit {
     });
   }
 
-  openWhatsAppModal(reservation: IBooking) {
+  async loadWhatsAppConfig() {
+    try {
+      const cfg = await this.rrApi.getWhatsAppConfig();
+      if (cfg) {
+        this.whatsappConfig.set(cfg);
+      }
+    } catch {
+      // Fallback to default action if config is unavailable
+    }
+  }
+
+  getReservedWhatsAppActions(): IRRCardWhatsAppAction[] {
+    return resolveCardWhatsAppActions(
+      this.whatsappConfig(),
+      'reserved',
+      ['reserve_intimation'],
+    );
+  }
+
+  openWhatsAppModal(
+    reservation: IBooking,
+    templateType: IRRWhatsAppTemplateId = 'reserve_intimation',
+  ) {
     const ref = this.dialog.open(RRWhatsAppPreviewDialogComponent, {
       context: {
         booking: reservation,
-        templateType: 'reserve_intimation',
+        templateType,
       },
       contentClass: 'max-w-xl w-full p-0 border-0 bg-transparent shadow-none',
     });
