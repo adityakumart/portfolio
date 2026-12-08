@@ -114,7 +114,12 @@ export class RRWhatsAppService {
     );
 
     const appOrigin = baseUrl || process.env['PUBLIC_APP_URL'] || 'http://localhost:4200';
-    const cleanOrigin = appOrigin.replace(/\/$/, '');
+    let cleanOrigin: string;
+    try {
+      cleanOrigin = new URL(appOrigin).origin;
+    } catch {
+      cleanOrigin = appOrigin.replace(/\/$/, '');
+    }
     const fullUrl = `${cleanOrigin}/user/rr/invoice/${token}`;
 
     return { token, expiresAt, fullUrl };
