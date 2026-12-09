@@ -44,6 +44,7 @@ import {
   getMinPickupDateTimeString,
   backdateValidator,
 } from '../../utils/date-validation.util';
+import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
 
 export interface ReserveBookingDialogContext {
   vehicleRegNo?: string;
@@ -733,6 +734,7 @@ export class RRReserveBookingDialogComponent implements OnInit {
       } else {
         result = await this.rrApi.reserveBooking(payload);
         toast.success(`Advance reservation created successfully (${result.id}).`);
+        void notifyPostBookingWhatsApp(this.rrApi, result, 'reserve_booking');
       }
 
       this.dialogRef?.close(result);

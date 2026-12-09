@@ -1,8 +1,10 @@
 import {
+  IBooking,
   IRRDashboardCardKey,
   IRRWhatsAppConfig,
   IRRWhatsAppTemplateId,
 } from '@portfolio/shared-types';
+import { toast } from '@spartan-ng/hel/sonner';
 
 export interface IRRCardWhatsAppAction {
   id: IRRWhatsAppTemplateId;
@@ -81,4 +83,64 @@ export function resolveCardWhatsAppActions(
       icon: meta.icon,
     };
   });
+}
+
+export interface WhatsAppPreviewFetcher {
+  getWhatsAppPreview(
+    bookingId: string,
+    templateType: IRRWhatsAppTemplateId,
+  ): Promise<{
+    success: boolean;
+    provider: string;
+    directWhatsAppUrl: string;
+    phone: string;
+    customerName: string;
+    invoiceLink?: string;
+  }>;
+}
+
+/**
+ * Surfaces non-blocking post-booking WhatsApp feedback after booking creation,
+ * reservation creation, or completion. In `manual_only` gateway mode, offers a
+ * one-click toast action to launch WhatsApp Web (`wa.me`) with the compiled text.
+ */
+export async function notifyPostBookingWhatsApp(
+  rrApi: WhatsAppPreviewFetcher,
+  booking: Pick<IBooking, 'id' | 'renterFirstName' | 'renterSecondName' | 'renterPhone'>,
+  templateType: IRRWhatsAppTemplateId,
+): Promise<void> {
+  if (!booking?.id) return;
+  try {
+    const preview = await rrApi.getWhatsAppPreview(booking.id, templateType);
+    if (!preview?.success) return;
+
+    const labelMap: Record<IRRWhatsAppTemplateId, string> = {
+      new_booking: 'Booking confirmation',
+      active_reminder: 'Return reminder',
+      reserve_booking: 'Advance reservation confirmation',
+      reserve_intimation: 'Pickup intimation',
+      pending_payment: 'Pending payment reminder',
+      end_booking_invoice: '24-hour invoice link',
+    };
+    const scenarioLabel = labelMap[templateType] || 'WhatsApp notification';
+    const customer = preview.customerName || `${booking.renterFirstName || ''} ${booking.renterSecondName || ''}`.trim() || 'customer';
+
+    if (preview.provider === 'manual_only' && preview.directWhatsAppUrl) {
+      toast(`${scenarioLabel} ready for ${customer}`, {
+        description: `Gateway is in Manual / wa.me mode (${preview.phone || booking.renterPhone || 'mobile'}).`,
+        action: {
+          label: 'Open WhatsApp',
+          onClick: () => {
+            if (typeof window !== 'undefined') {
+              window.open(preview.directWhatsAppUrl, '_blank');
+            }
+          },
+        },
+      });
+    } else {
+      toast.info(`${scenarioLabel} queued for ${customer} via ${preview.provider}.`);
+    }
+  } catch {
+    // Non-blocking: never fail booking flow if preview endpoint is unavailable
+  }
 }

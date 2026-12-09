@@ -41,6 +41,7 @@ import {
 } from '@portfolio/shared-types';
 import { RRApiService } from '../../../services/rr-api.service';
 import { RRInvoicePdfService } from '../../../services/rr-invoice-pdf.service';
+import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
 
 import { AadharVisiblePipe } from '../../utils/aadhar-mask.util';
 import { IndianDatePipe } from '../../../../../shared/pipes/indian-date.pipe';
@@ -1140,6 +1141,7 @@ export class RREndBookingDialogComponent implements OnInit {
       }, 150);
 
       toast.success(`Booking ${b.id} ended successfully! Invoice generated.`);
+      void notifyPostBookingWhatsApp(this.rrApi, completedBooking, 'end_booking_invoice');
     } catch (e: unknown) {
       console.error(e);
       const errMsg = (e as { error?: { message?: string }; message?: string })?.error?.message || (e as { message?: string })?.message || 'Error finalizing booking.';

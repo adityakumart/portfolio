@@ -55,6 +55,7 @@ import { RRApiService } from '../../../services/rr-api.service';
 import { RRInvoicePdfService } from '../../../services/rr-invoice-pdf.service';
 import { RRCustomerApiService } from '../../../services/rr-customer-api.service';
 import { RRAadharInputComponent } from '../../components/aadhar-input/aadhar-input.component';
+import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
 import { HlmDialogService } from '@spartan-ng/hel/dialog';
 import {
   RRAgreementUploadDialogComponent,
@@ -1179,6 +1180,7 @@ export class RRNewBookingDialogComponent implements OnInit {
         result = await this.rrApi.createBooking(payload);
         toast.success('Booking created successfully.');
       }
+      void notifyPostBookingWhatsApp(this.rrApi, result, 'new_booking');
       this.dialogRef?.close(result);
     } catch (e: unknown) {
       console.error(e);
