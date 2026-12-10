@@ -87,11 +87,12 @@ export class RRNotificationSchedulerService {
 
           if (diffMs > -BUFFER_MS && diffMs <= FOUR_HOURS_MS + BUFFER_MS) {
             console.log(`[RR WhatsApp Scheduler] Dispatching 4hr return reminder for active booking #${b.id}`);
-            await RRWhatsAppService.sendBookingNotification(b.id, 'active_reminder', {
+            const res = await RRWhatsAppService.sendBookingNotification(b.id, 'active_reminder', {
               isAutomated: true,
+              automatedSlot: '4h_return',
               sentByName: 'System Scheduler (4h Return)',
             });
-            activeRemindersSent++;
+            if (res.success) activeRemindersSent++;
           }
         }
       }
@@ -125,11 +126,12 @@ export class RRNotificationSchedulerService {
             diffMs > FOUR_HOURS_MS
           ) {
             console.log(`[RR WhatsApp Scheduler] Dispatching 12hr pickup intimation for reservation #${b.id}`);
-            await RRWhatsAppService.sendBookingNotification(b.id, 'reserve_intimation', {
+            const res = await RRWhatsAppService.sendBookingNotification(b.id, 'reserve_intimation', {
               isAutomated: true,
+              automatedSlot: '12h_reserve',
               sentByName: 'System Scheduler (12h Intimation)',
             });
-            reserve12hSent++;
+            if (res.success) reserve12hSent++;
             continue;
           }
 
@@ -140,11 +142,12 @@ export class RRNotificationSchedulerService {
             diffMs > -BUFFER_MS
           ) {
             console.log(`[RR WhatsApp Scheduler] Dispatching 4hr pickup intimation for reservation #${b.id}`);
-            await RRWhatsAppService.sendBookingNotification(b.id, 'reserve_intimation', {
+            const res = await RRWhatsAppService.sendBookingNotification(b.id, 'reserve_intimation', {
               isAutomated: true,
+              automatedSlot: '4h_reserve',
               sentByName: 'System Scheduler (4h Intimation)',
             });
-            reserve4hSent++;
+            if (res.success) reserve4hSent++;
           }
         }
       }
@@ -190,11 +193,12 @@ export class RRNotificationSchedulerService {
 
           if (shouldSend) {
             console.log(`[RR WhatsApp Scheduler] Dispatching 4hr cadence pending reminder for booking #${b.id} (Due: ₹${pending})`);
-            await RRWhatsAppService.sendBookingNotification(b.id, 'pending_payment', {
+            const res = await RRWhatsAppService.sendBookingNotification(b.id, 'pending_payment', {
               isAutomated: true,
+              automatedSlot: '4h_pending',
               sentByName: 'System Scheduler (4h Pending Cadence)',
             });
-            pendingRemindersSent++;
+            if (res.success) pendingRemindersSent++;
           }
         }
       }

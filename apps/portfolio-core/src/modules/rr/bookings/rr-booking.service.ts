@@ -782,6 +782,23 @@ export class RRBookingService {
       setDoc['endedByRole'] = enderRole;
     }
 
+    // Reset automated reminder slots when schedule is modified
+    if (
+      typeof updateData['returnDateTime'] === 'string' &&
+      updateData['returnDateTime'] !== booking.returnDateTime &&
+      !isClosing
+    ) {
+      setDoc['notifications.returnReminder4hSentAt'] = null;
+    }
+    if (
+      typeof updateData['pickupDateTime'] === 'string' &&
+      updateData['pickupDateTime'] !== booking.pickupDateTime &&
+      (booking.status === 'reserved' || updateData['status'] === 'reserved')
+    ) {
+      setDoc['notifications.reserveIntimation12hSentAt'] = null;
+      setDoc['notifications.reserveIntimation4hSentAt'] = null;
+    }
+
     await bookingCol.updateOne({ id: bookingId }, { $set: setDoc });
 
     if (updateData['status'] === 'completed') {
