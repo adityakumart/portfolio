@@ -72,6 +72,13 @@
           Estimated date when this vehicle is scheduled to complete servicing/maintenance and return to available fleet.
         </p>
 
+        @if (willMarkAvailable) {
+          <div class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium flex items-start gap-2">
+            <ng-icon name="lucideCheck" class="text-sm shrink-0 mt-0.5 text-emerald-500"></ng-icon>
+            <span>Selected date is today or earlier. Submitting will <strong>Mark Available</strong> and remove this vehicle from In Service.</span>
+          </div>
+        }
+
         @if (availForm.get('availableBy')?.invalid && (availForm.get('availableBy')?.touched || availForm.get('availableBy')?.dirty)) {
           <p class="text-xs text-destructive font-medium flex items-center gap-1">
             <ng-icon name="lucideAlertCircle" class="text-xs"></ng-icon>
@@ -112,15 +119,20 @@
           hlmBtn
           type="submit"
           size="sm"
-          class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          class="text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          [ngClass]="
+            willMarkAvailable
+              ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500'
+              : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500'
+          "
           [disabled]="isSubmitting() || availForm.invalid"
         >
           @if (isSubmitting()) {
             <span class="animate-spin text-xs">&#9696;</span>
-            <span>Updating...</span>
+            <span>{{ willMarkAvailable ? 'Marking Available...' : 'Updating...' }}</span>
           } @else {
             <ng-icon name="lucideCheck" class="text-xs"></ng-icon>
-            <span>Save Available Date</span>
+            <span>{{ willMarkAvailable ? 'Mark Available' : 'Save Available Date' }}</span>
           }
         </button>
       </div>

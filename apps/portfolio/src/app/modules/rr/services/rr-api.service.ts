@@ -66,6 +66,7 @@ import {
   RR_FEEDBACK_ISSUE_TYPES,
   ICloseAdvanceBookingPayload,
   IAutoCloseSweepResult,
+  IMaintenanceReleaseSweepResult,
   IRRWhatsAppConfig,
   IRRWhatsAppTemplate,
   IRRWhatsAppTemplateId,
@@ -126,6 +127,7 @@ export type {
   IRRFeedbackStats,
   ICloseAdvanceBookingPayload,
   IAutoCloseSweepResult,
+  IMaintenanceReleaseSweepResult,
 };
 export { DEFAULT_RR_HOMEPAGE_CONTENT, RR_FEEDBACK_STATUSES, RR_FEEDBACK_PAGES, RR_FEEDBACK_ISSUE_TYPES };
 
@@ -946,6 +948,20 @@ export class RRApiService {
   async updateVehicle(id: string, data: Partial<IVehicle>): Promise<IVehicle> {
     return firstValueFrom(
       this.http.put<IVehicle>(`${this.baseUrl}/vehicles/${id}`, data, { headers: this.getHeaders() })
+    );
+  }
+
+  async triggerMaintenanceReleaseSweep(): Promise<{
+    success: boolean;
+    message: string;
+    result: IMaintenanceReleaseSweepResult;
+  }> {
+    return firstValueFrom(
+      this.http.post<{
+        success: boolean;
+        message: string;
+        result: IMaintenanceReleaseSweepResult;
+      }>(`${this.baseUrl}/vehicles/maintenance/release-due`, {}, { headers: this.getHeaders() })
     );
   }
 

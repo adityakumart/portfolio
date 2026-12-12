@@ -5,6 +5,8 @@ import {
   MOCK_ADMIN_USER,
   MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
+  MOCK_ADMIN_VEHICLES,
+  MOCK_STATS,
 } from '../../../../rr-test.helper';
 
 test.describe('RR Module - Dashboard Stats View Component', () => {
@@ -121,6 +123,112 @@ test.describe('RR Module - Dashboard Stats View Component', () => {
 
       const scorpioCard = page.locator('app-rr-vehicle-card', { hasText: 'Scorpio N' }).first();
       await expect(scorpioCard.getByRole('button', { name: 'Update Date', exact: true })).toBeVisible();
+    });
+
+    test('should show Mark Available action when date is today or previous, and Save Available Date for future dates', async ({ page }) => {
+      const today = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const todayDmy = `${pad(today.getDate())}-${pad(today.getMonth() + 1)}-${today.getFullYear()}`;
+      const future = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const futureDmy = `${pad(future.getDate())}-${pad(future.getMonth() + 1)}-${future.getFullYear()}`;
+      const futureIso = `${future.getFullYear()}-${pad(future.getMonth() + 1)}-${pad(future.getDate())}`;
+
+      let currentVehicles = MOCK_ADMIN_VEHICLES.map((v) =>
+        v.regNo === 'AP-05-CC-9012'
+          ? { ...v, availableBy: futureIso, nextAvailableDate: futureIso }
+          : { ...v }
+      );
+      let currentStats = { ...MOCK_STATS };
+      const putPayloads: Record<string, unknown>[] = [];
+
+      await page.route('**/api/rr/vehicles**', async (route) => {
+        const req = route.request();
+        if (req.method() === 'GET') {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(currentVehicles),
+          });
+          return;
+        }
+        if (req.method() === 'PUT') {
+          const body = req.postDataJSON() as Record<string, unknown>;
+          putPayloads.push(body);
+          currentVehicles = currentVehicles.map((v) =>
+            v.regNo === 'AP-05-CC-9012' ? { ...v, ...body } : v
+          );
+          if (body['status'] === 'available') {
+            currentStats = {
+              ...currentStats,
+              maintenance: Math.max(0, currentStats.maintenance - 1),
+              available: currentStats.available + 1,
+            };
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(currentVehicles.find((v) => v.regNo === 'AP-05-CC-9012')),
+          });
+          return;
+        }
+        await route.fallback();
+      });
+
+      await page.route('**/api/rr/dashboard/stats*', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(currentStats),
+        });
+      });
+
+      await page.reload();
+      await page.waitForLoadState('domcontentloaded');
+
+      const maintenanceCard = page.locator('div[hlmCard]').filter({ hasText: 'In Service' });
+      await maintenanceCard.click();
+
+      const scorpioCard = page.locator('app-rr-vehicle-card', { hasText: 'Scorpio N' }).first();
+      await expect(scorpioCard).toBeVisible();
+      await scorpioCard.getByRole('button', { name: 'Update', exact: true }).click();
+
+      const dialog = page.locator('app-rr-update-availability-dialog');
+      await expect(dialog).toBeVisible();
+
+      // Future date initially -> shows Save Available Date
+      const saveBtn = dialog.getByRole('button', { name: 'Save Available Date' });
+      await expect(saveBtn).toBeVisible();
+
+      // Enter today's date -> switches to Mark Available
+      const dateInput = dialog.locator('input[placeholder="DD-MM-YYYY"]');
+      await dateInput.fill(todayDmy);
+      await dateInput.blur();
+
+      const markAvailableBtn = dialog.getByRole('button', { name: 'Mark Available' });
+      await expect(markAvailableBtn).toBeVisible();
+      await expect(dialog.getByText(/Selected date is today or earlier/i)).toBeVisible();
+
+      // Switching back to future date restores Save Available Date
+      await dateInput.fill(futureDmy);
+      await dateInput.blur();
+      await expect(dialog.getByRole('button', { name: 'Save Available Date' })).toBeVisible();
+
+      // Enter today's date and submit Mark Available
+      await dateInput.fill(todayDmy);
+      await dateInput.blur();
+      await dialog.getByRole('button', { name: 'Mark Available' }).click();
+
+      await expect(dialog).not.toBeVisible();
+      expect(putPayloads).toHaveLength(1);
+      expect(putPayloads[0]).toEqual({
+        status: 'available',
+        availableBy: null,
+        nextAvailableDate: null,
+      });
+
+      // Vehicle removed from In Service section and count decremented
+      await expect(maintenanceCard.locator('.text-3xl')).toHaveText('0');
+      await expect(page.locator('app-rr-vehicle-card', { hasText: 'Scorpio N' })).toHaveCount(0);
     });
   });
 

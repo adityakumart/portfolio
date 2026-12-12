@@ -5,6 +5,7 @@ import { IVehicle } from '../vehicles/rr-vehicle.model';
 import { RRWhatsAppService } from '../whatsapp/rr-whatsapp.service';
 import { RRHomeContentService } from '../home-content/rr-home-content.service';
 import { RRAnnouncementService } from '../announcements/rr-announcement.service';
+import { RRVehicleService } from '../vehicles/rr-vehicle.service';
 import { safeRegex } from '../../../common/utils/security/regex.util';
 
 function getErrorMessage(err: unknown): string {
@@ -15,6 +16,7 @@ function getErrorMessage(err: unknown): string {
 export class RRPublicController {
   static async getPublicVehicles(req: Request, res: Response): Promise<void> {
     try {
+      await RRVehicleService.releaseDueMaintenanceVehicles();
       const col = await RRDb.getVehiclesCol();
       const { search, limit } = req.query;
 
