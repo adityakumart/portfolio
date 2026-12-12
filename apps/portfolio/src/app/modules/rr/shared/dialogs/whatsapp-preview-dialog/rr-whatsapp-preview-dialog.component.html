@@ -55,7 +55,7 @@
         Notification Message Type
       </label>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        @for (tpl of availableTemplates; track tpl.id) {
+        @for (tpl of visibleTemplates; track tpl.id) {
           <button
             type="button"
             (click)="onTemplateChange(tpl.id)"

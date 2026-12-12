@@ -49,10 +49,11 @@ import {
   lucideAlertCircle,
   lucideEye,
   lucideDownload,
+  lucideMessageSquare,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/hel/sonner';
 import { RRInvoicePdfService } from '../../../../services/rr-invoice-pdf.service';
-import { AadharMaskPipe } from '../../../../shared';
+import { AadharMaskPipe, RRWhatsAppPreviewDialogComponent } from '../../../../shared';
 
 @Component({
   selector: 'app-rr-history',
@@ -94,6 +95,7 @@ import { AadharMaskPipe } from '../../../../shared';
       lucideAlertCircle,
       lucideEye,
       lucideDownload,
+      lucideMessageSquare,
     }),
   ],
   templateUrl: './history.component.html',
@@ -402,5 +404,15 @@ export class RRHistoryComponent implements OnInit {
 
   exportInvoicePdf(b: IBooking) {
     this.viewInvoice(b);
+  }
+
+  sendInvoiceWhatsApp(b: IBooking) {
+    this.dialog.open(RRWhatsAppPreviewDialogComponent, {
+      context: {
+        booking: b,
+        templateType: 'end_booking_invoice',
+      },
+      contentClass: 'max-w-xl w-full p-0 border-0 bg-transparent shadow-none',
+    });
   }
 }

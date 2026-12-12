@@ -92,6 +92,13 @@ describe('RR Notification Scheduler Service', () => {
       returnDateTime: new Date(now - 2 * 3600 * 1000).toISOString(),
       pendingAmount: '900',
     });
+    const pendingJustStarted = makeBooking({
+      id: 'RRB-PENDING-NEW',
+      status: 'active',
+      pickupDateTime: new Date(now - 30 * 60 * 1000).toISOString(),
+      returnDateTime: new Date(now + 24 * 3600 * 1000).toISOString(),
+      pendingAmount: '1500',
+    });
 
     const findMock = vi.fn((query: Record<string, unknown>) => {
       let rows: IBooking[] = [];
@@ -100,7 +107,7 @@ describe('RR Notification Scheduler Service', () => {
       } else if (query['status'] === 'reserved') {
         rows = [reserved12h, reserved4h];
       } else if (query['status'] === 'active' && query['pendingAmount']) {
-        rows = [pendingDue, pendingPastReturn];
+        rows = [pendingDue, pendingPastReturn, pendingJustStarted];
       }
       return { toArray: vi.fn().mockResolvedValue(rows) };
     });
@@ -147,5 +154,6 @@ describe('RR Notification Scheduler Service', () => {
       expect.objectContaining({ isAutomated: true, automatedSlot: '4h_pending' }),
     );
     expect(sendSpy).not.toHaveBeenCalledWith('RRB-PENDING-PAST', expect.anything(), expect.anything());
+    expect(sendSpy).not.toHaveBeenCalledWith('RRB-PENDING-NEW', expect.anything(), expect.anything());
   });
 });

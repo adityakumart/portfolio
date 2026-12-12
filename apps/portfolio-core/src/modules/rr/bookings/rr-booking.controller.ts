@@ -313,6 +313,8 @@ export class RRBookingController {
         bookingId,
         templateType,
         template: config.templates[templateType],
+        templateEnabled: Boolean(config.templates[templateType]?.enabled),
+        autoSendEnabled: RRWhatsAppService.isAutoTriggerEnabled(config, templateType),
         ...preview,
         generalSettings: config.generalSettings,
         provider: config.provider,

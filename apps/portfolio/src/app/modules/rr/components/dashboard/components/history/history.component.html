@@ -359,18 +359,31 @@
               <!-- Invoice (Tablet/Desktop) -->
               <td hlmTd class="text-center whitespace-nowrap hidden sm:table-cell">
                 @if (b.status === 'completed') {
-                  <button
-                    hlmBtn
-                    size="sm"
-                    variant="outline"
-                    class="h-7 px-2.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 font-semibold gap-1 inline-flex items-center"
-                    hlmTooltip="View Invoice"
-                    aria-label="View Invoice"
-                    (click)="viewInvoice(b)"
-                  >
-                    <ng-icon name="lucideReceipt" class="text-xs"></ng-icon>
-                    <span>Invoice</span>
-                  </button>
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      hlmBtn
+                      size="sm"
+                      variant="outline"
+                      class="h-7 px-2.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 font-semibold gap-1 inline-flex items-center"
+                      hlmTooltip="View Invoice"
+                      aria-label="View Invoice"
+                      (click)="viewInvoice(b)"
+                    >
+                      <ng-icon name="lucideReceipt" class="text-xs"></ng-icon>
+                      <span>Invoice</span>
+                    </button>
+                    <button
+                      hlmBtn
+                      size="icon"
+                      variant="outline"
+                      class="h-7 w-7 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                      hlmTooltip="Send 24h Invoice via WhatsApp"
+                      aria-label="Send Invoice via WhatsApp"
+                      (click)="sendInvoiceWhatsApp(b)"
+                    >
+                      <ng-icon name="lucideMessageSquare" class="text-xs"></ng-icon>
+                    </button>
+                  </div>
                 } @else {
                   <span class="text-muted-foreground text-xs">&mdash;</span>
                 }
@@ -402,6 +415,17 @@
                       (click)="viewInvoice(b)"
                     >
                       <ng-icon name="lucideReceipt" class="text-xs"></ng-icon>
+                    </button>
+                    <button
+                      hlmBtn
+                      size="icon"
+                      variant="ghost"
+                      class="h-7 w-7 rounded-full text-emerald-600 hover:bg-emerald-500/10"
+                      aria-label="Send Invoice via WhatsApp"
+                      title="Send 24h Invoice via WhatsApp"
+                      (click)="sendInvoiceWhatsApp(b)"
+                    >
+                      <ng-icon name="lucideMessageSquare" class="text-xs"></ng-icon>
                     </button>
                   }
                 </div>
