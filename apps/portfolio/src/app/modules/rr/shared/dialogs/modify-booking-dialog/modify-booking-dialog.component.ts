@@ -30,6 +30,10 @@ import {
   backdateValidator,
   isBackdateAllowedRole,
 } from '../../utils/date-validation.util';
+import {
+  notifyPostBookingWhatsApp,
+  resolveDialogWhatsAppOptIn,
+} from '../../utils/whatsapp-card-actions.util';
 
 export interface ModifyBookingDialogContext {
   booking: IBooking;
@@ -78,6 +82,8 @@ export class RRModifyBookingDialogComponent implements OnInit {
   selectedBooking = signal<IBooking | null>(null);
   vehicles = signal<IVehicle[]>([]);
   isSubmitting = signal(false);
+  showWhatsAppCheckbox = signal(false);
+  sendWhatsAppNotification = signal(false);
   showDeleteSection = signal(false);
   isDeleting = signal(false);
   hasFormChanges = signal(false);
@@ -103,6 +109,7 @@ export class RRModifyBookingDialogComponent implements OnInit {
   ngOnInit() {
     this.initForm();
     this.initDeleteForm();
+    void this.initWhatsAppOptIn();
     if (this.data?.booking) {
       this.selectedBooking.set(this.data.booking);
       this.populateForm(this.data.booking);
@@ -112,6 +119,12 @@ export class RRModifyBookingDialogComponent implements OnInit {
     } else {
       this.loadVehicles();
     }
+  }
+
+  private async initWhatsAppOptIn() {
+    const enabled = await resolveDialogWhatsAppOptIn(this.rrApi, 'booking_updated');
+    this.showWhatsAppCheckbox.set(enabled);
+    this.sendWhatsAppNotification.set(enabled);
   }
 
   private initForm() {
@@ -438,15 +451,20 @@ export class RRModifyBookingDialogComponent implements OnInit {
 
     try {
       this.isSubmitting.set(true);
+      const sendWhatsApp = this.sendWhatsAppNotification();
       const id = this.modifyBookingFormGroup.value.id;
       const originalBooking = this.selectedBooking();
       const updated = {
         ...originalBooking,
         ...this.modifyBookingFormGroup.value,
+        sendWhatsAppNotification: sendWhatsApp,
       };
 
-      await this.rrApi.updateBooking(id, updated);
+      const result = await this.rrApi.updateBooking(id, updated);
       toast.success('Booking updated successfully.');
+      if (sendWhatsApp) {
+        void notifyPostBookingWhatsApp(this.rrApi, result, 'booking_updated');
+      }
       this.dialogRef?.close(true);
     } catch (e: unknown) {
       console.error(e);

@@ -843,6 +843,7 @@ export interface IBookingNotifications {
   lastPendingReminderSentAt?: string | null;
   pendingRemindersCount?: number;
   endBookingInvoiceSentAt?: string | null;
+  bookingUpdatedSentAt?: string | null;
   invoiceToken?: string | null;
   invoiceTokenExpiresAt?: string | null;
   lastManualNotificationSentAt?: string | null;
@@ -855,7 +856,8 @@ export type IRRWhatsAppTemplateId =
   | 'reserve_booking'
   | 'reserve_intimation'
   | 'pending_payment'
-  | 'end_booking_invoice';
+  | 'end_booking_invoice'
+  | 'booking_updated';
 
 export type IRRDashboardCardKey =
   | 'fleet'
@@ -900,6 +902,7 @@ export interface IRRWhatsAppConfig {
     sendAutomaticReserveIntimation: boolean; // 12h & 4h before pickup
     sendAutomaticPendingReminders: boolean; // every 4h till return
     sendAutomaticEndBookingInvoice: boolean; // on end booking completion
+    sendAutomaticBookingUpdate: boolean; // on booking / reservation update save
     countryCodePrefix: string; // default '+91'
     companyName: string;
     supportPhoneNumber: string;
@@ -920,6 +923,7 @@ export const DEFAULT_RR_WHATSAPP_CONFIG: IRRWhatsAppConfig = {
     sendAutomaticReserveIntimation: true,
     sendAutomaticPendingReminders: true,
     sendAutomaticEndBookingInvoice: true,
+    sendAutomaticBookingUpdate: true,
     countryCodePrefix: '+91',
     companyName: 'RoadReady Car Rentals',
     supportPhoneNumber: '+91 98765 43210',
@@ -1123,6 +1127,47 @@ export const DEFAULT_RR_WHATSAPP_CONFIG: IRRWhatsAppConfig = {
         '*(⚠️ Note: For privacy and security, this download link is valid for 24 hours).*\n\n' +
         'We hope you had a comfortable drive! See you on your next trip.\n' +
         '📞 *Support:* {{supportPhone}}',
+    },
+    booking_updated: {
+      id: 'booking_updated',
+      name: 'Booking Update Confirmation',
+      title: 'Updated Booking Details',
+      description: 'Dispatched automatically when an active booking or advance reservation is modified and saved.',
+      enabled: true,
+      dashboardCards: [],
+      availablePlaceholders: [
+        'customerName',
+        'customerPhone',
+        'bookingId',
+        'vehicleName',
+        'vehicleManufacturer',
+        'vehicleRegNo',
+        'pickupDate',
+        'pickupTime',
+        'returnDate',
+        'returnTime',
+        'finalRentalAmount',
+        'amountPaid',
+        'pendingAmount',
+        'companyName',
+        'supportPhone',
+        'depotAddress',
+      ],
+      templateText:
+        '📝 *{{companyName}} - Booking Details Updated*\n\n' +
+        'Dear {{customerName}},\n' +
+        'Your booking details have been updated and saved.\n\n' +
+        '📋 *Updated Summary:*\n' +
+        '• Booking ID: #{{bookingId}}\n' +
+        '• Vehicle: *{{vehicleManufacturer}} {{vehicleName}}* ({{vehicleRegNo}})\n' +
+        '• Pickup: {{pickupDate}} at {{pickupTime}}\n' +
+        '• Scheduled Return: {{returnDate}} at {{returnTime}}\n' +
+        '• Final Rental Amount: ₹{{finalRentalAmount}}\n' +
+        '• Amount Paid: ₹{{amountPaid}}\n' +
+        '• Balance Due: ₹{{pendingAmount}}\n\n' +
+        '📍 *Depot:* {{depotAddress}}\n' +
+        '📞 *Support:* {{supportPhone}}\n\n' +
+        'Thank you for choosing {{companyName}}!',
     },
   },
 };

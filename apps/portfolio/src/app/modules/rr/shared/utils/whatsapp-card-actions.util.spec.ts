@@ -3,9 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DEFAULT_RR_WHATSAPP_CONFIG, IRRWhatsAppConfig } from '@portfolio/shared-types';
 import { toast } from '@spartan-ng/hel/sonner';
 import {
+  isWhatsAppAutoSendEnabled,
   notifyPostBookingWhatsApp,
   resolveActiveBookingTabWhatsAppActions,
   resolveCardWhatsAppActions,
+  resolveDialogWhatsAppOptIn,
 } from './whatsapp-card-actions.util';
 
 describe('WhatsApp Dashboard Card Actions Resolver', () => {
@@ -87,5 +89,31 @@ describe('WhatsApp Dashboard Card Actions Resolver', () => {
       'new_booking',
     );
     expect(toastSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves dialog WhatsApp opt-in state from Admin global rules and hides when disabled', async () => {
+    const cfg: IRRWhatsAppConfig = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
+    expect(isWhatsAppAutoSendEnabled(cfg, 'booking_updated')).toBe(true);
+
+    cfg.generalSettings.sendAutomaticBookingUpdate = false;
+    expect(isWhatsAppAutoSendEnabled(cfg, 'booking_updated')).toBe(false);
+
+    const enabledOptIn = await resolveDialogWhatsAppOptIn(
+      { getWhatsAppConfig: vi.fn().mockResolvedValue(DEFAULT_RR_WHATSAPP_CONFIG) },
+      'booking_updated',
+    );
+    expect(enabledOptIn).toBe(true);
+
+    const disabledOptIn = await resolveDialogWhatsAppOptIn(
+      { getWhatsAppConfig: vi.fn().mockResolvedValue(cfg) },
+      'booking_updated',
+    );
+    expect(disabledOptIn).toBe(false);
+
+    const errorOptIn = await resolveDialogWhatsAppOptIn(
+      { getWhatsAppConfig: vi.fn().mockRejectedValue(new Error('Network error')) },
+      'new_booking',
+    );
+    expect(errorOptIn).toBe(false);
   });
 });

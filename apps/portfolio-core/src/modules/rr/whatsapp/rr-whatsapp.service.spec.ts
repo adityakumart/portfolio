@@ -220,4 +220,37 @@ describe('RR WhatsApp Template Interpolator & Service', () => {
     expect(loaded.templates.pending_payment.dashboardCards).toEqual([]);
     expect(updateOne).toHaveBeenCalledTimes(1);
   });
+
+  it('supports booking_updated template defaults, legacy generalSettings backfill, and saveConfig global-off sync', async () => {
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.templates.booking_updated).toBeDefined();
+    expect(DEFAULT_RR_WHATSAPP_CONFIG.generalSettings.sendAutomaticBookingUpdate).toBe(true);
+
+    const legacyCfg = JSON.parse(JSON.stringify(DEFAULT_RR_WHATSAPP_CONFIG));
+    delete legacyCfg.generalSettings.sendAutomaticBookingUpdate;
+    delete legacyCfg.templates.booking_updated;
+
+    const updateOne = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+    vi.spyOn(RRDb, 'getSettingsCol').mockResolvedValue({
+      findOne: vi.fn().mockResolvedValue(legacyCfg),
+      updateOne,
+    } as never);
+
+    const loaded = await RRWhatsAppService.getConfig();
+    expect(loaded.generalSettings.sendAutomaticBookingUpdate).toBe(true);
+    expect(loaded.templates.booking_updated).toBeDefined();
+    expect(RRWhatsAppService.isAutoTriggerEnabled(loaded, 'booking_updated')).toBe(true);
+
+    const saved = await RRWhatsAppService.saveConfig(
+      {
+        generalSettings: {
+          ...loaded.generalSettings,
+          sendAutomaticBookingUpdate: false,
+        },
+      },
+      'RRA001',
+    );
+    expect(saved.generalSettings.sendAutomaticBookingUpdate).toBe(false);
+    expect(saved.templates.booking_updated.enabled).toBe(false);
+    expect(RRWhatsAppService.isAutoTriggerEnabled(saved, 'booking_updated')).toBe(false);
+  });
 });

@@ -47,6 +47,11 @@ const TEMPLATE_ACTION_META: Record<
     shortLabel: 'Send Invoice',
     icon: 'lucideReceipt',
   },
+  booking_updated: {
+    label: 'Send Booking Update',
+    shortLabel: 'Update Msg',
+    icon: 'lucideFileText',
+  },
 };
 
 /**
@@ -111,6 +116,53 @@ export function resolveActiveBookingTabWhatsAppActions(
   return actions;
 }
 
+export interface WhatsAppConfigFetcher {
+  getWhatsAppConfig(): Promise<IRRWhatsAppConfig>;
+}
+
+/**
+ * Checks whether both the Admin global automated toggle and template toggle are enabled
+ * for a given WhatsApp template ID.
+ */
+export function isWhatsAppAutoSendEnabled(
+  config: IRRWhatsAppConfig | null | undefined,
+  templateId: IRRWhatsAppTemplateId,
+): boolean {
+  if (!config) return false;
+  const tpl = config.templates?.[templateId];
+  if (tpl && !tpl.enabled) return false;
+
+  const general = config.generalSettings;
+  if (!general) return false;
+
+  const ruleMap: Record<IRRWhatsAppTemplateId, boolean> = {
+    new_booking: Boolean(general.sendAutomaticNewBooking),
+    active_reminder: Boolean(general.sendAutomaticActiveReminder),
+    reserve_booking: Boolean(general.sendAutomaticReserveConfirmation),
+    reserve_intimation: Boolean(general.sendAutomaticReserveIntimation),
+    pending_payment: Boolean(general.sendAutomaticPendingReminders),
+    end_booking_invoice: Boolean(general.sendAutomaticEndBookingInvoice),
+    booking_updated: Boolean(general.sendAutomaticBookingUpdate),
+  };
+  return ruleMap[templateId] ?? false;
+}
+
+/**
+ * Resolves initial visibility and default checked state for dialog WhatsApp checkboxes.
+ * Returns false (hidden + disabled) whenever Admin global auto-send is off or config fails to load.
+ */
+export async function resolveDialogWhatsAppOptIn(
+  rrApi: WhatsAppConfigFetcher,
+  templateId: IRRWhatsAppTemplateId,
+): Promise<boolean> {
+  try {
+    const config = await rrApi.getWhatsAppConfig();
+    return isWhatsAppAutoSendEnabled(config, templateId);
+  } catch {
+    return false;
+  }
+}
+
 export interface WhatsAppPreviewFetcher {
   getWhatsAppPreview(
     bookingId: string,
@@ -150,6 +202,7 @@ export async function notifyPostBookingWhatsApp(
       reserve_intimation: 'Pickup intimation',
       pending_payment: 'Pending payment reminder',
       end_booking_invoice: '24-hour invoice link',
+      booking_updated: 'Booking update notification',
     };
     const scenarioLabel = labelMap[templateType] || 'WhatsApp notification';
     const customer = preview.customerName || `${booking.renterFirstName || ''} ${booking.renterSecondName || ''}`.trim() || 'customer';

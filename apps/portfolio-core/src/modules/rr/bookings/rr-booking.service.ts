@@ -48,6 +48,70 @@ export class RRBookingService {
   }
 
   /**
+   * Dispatches an automated booking WhatsApp template when both the request
+   * opt-in flag and the Admin global trigger configuration are enabled.
+   */
+  private static dispatchBookingWhatsAppIfEnabled(
+    bookingId: string,
+    templateId: IRRWhatsAppTemplateId,
+    shouldSendWhatsApp: boolean,
+    options: {
+      sentBy: string;
+      sentByName?: string;
+      sentByRole?: string;
+      baseUrl?: string;
+      routePrefix?: string;
+    },
+  ): void {
+    if (!shouldSendWhatsApp) {
+      return;
+    }
+
+    RRWhatsAppService.getConfig()
+      .then((waConfig) => {
+        const general = waConfig.generalSettings;
+        let autoEnabled = false;
+        if (typeof RRWhatsAppService.isAutoTriggerEnabled === 'function') {
+          autoEnabled = RRWhatsAppService.isAutoTriggerEnabled(waConfig, templateId);
+        } else {
+          switch (templateId) {
+            case 'new_booking':
+              autoEnabled = Boolean(general?.sendAutomaticNewBooking);
+              break;
+            case 'reserve_booking':
+              autoEnabled = Boolean(general?.sendAutomaticReserveConfirmation);
+              break;
+            case 'end_booking_invoice':
+              autoEnabled = Boolean(general?.sendAutomaticEndBookingInvoice);
+              break;
+            case 'booking_updated':
+              autoEnabled = Boolean(general?.sendAutomaticBookingUpdate);
+              break;
+            default:
+              autoEnabled = false;
+          }
+        }
+
+        if (autoEnabled) {
+          RRWhatsAppService.sendBookingNotification(bookingId, templateId, {
+            isAutomated: true,
+            sentBy: options.sentBy,
+            sentByName: options.sentByName,
+            sentByRole: options.sentByRole,
+            baseUrl: options.baseUrl,
+            routePrefix: options.routePrefix,
+          }).catch((waErr) =>
+            console.error(
+              `[WhatsApp] Failed to dispatch ${templateId} for ${bookingId}:`,
+              waErr,
+            ),
+          );
+        }
+      })
+      .catch((cfgErr) => console.error('[WhatsApp] Failed to load config:', cfgErr));
+  }
+
+  /**
    * Sweeps and auto-closes advance reservations idle for > 2 hours past scheduled pickup time.
    */
   static async autoCloseIdleAdvanceBookings(): Promise<{
@@ -442,10 +506,17 @@ export class RRBookingService {
     const staffName = staff ? `${staff.firstName} ${staff.lastName}`.trim() : userId;
     const staffRole = userRole || staff?.role || 'employee';
 
+    const rawPayload = bookingData as Omit<IBooking, 'id' | 'createdAt'> & {
+      sendWhatsAppNotification?: boolean;
+    };
+    const shouldSendWhatsApp = rawPayload.sendWhatsAppNotification !== false;
+    const cleanBookingData = { ...rawPayload };
+    delete cleanBookingData.sendWhatsAppNotification;
+
     const newBooking: IBooking = {
-      ...bookingData,
+      ...cleanBookingData,
       id: bookingId,
-      status: isAdvanceReservation ? 'reserved' : bookingData.status || 'active',
+      status: isAdvanceReservation ? 'reserved' : cleanBookingData.status || 'active',
       bookedBy: userId,
       bookedByName: staffName,
       bookedByRole: staffRole,
@@ -476,29 +547,13 @@ export class RRBookingService {
     const notificationType: IRRWhatsAppTemplateId = isAdvanceReservation
       ? 'reserve_booking'
       : 'new_booking';
-    RRWhatsAppService.getConfig()
-      .then((waConfig) => {
-        const shouldSend = isAdvanceReservation
-          ? waConfig.generalSettings.sendAutomaticReserveConfirmation
-          : waConfig.generalSettings.sendAutomaticNewBooking;
-
-        if (shouldSend) {
-          RRWhatsAppService.sendBookingNotification(bookingId, notificationType, {
-            isAutomated: true,
-            sentBy: userId,
-            sentByName: staffName,
-            sentByRole: staffRole,
-            baseUrl: clientBaseUrl,
-            routePrefix,
-          }).catch((waErr) =>
-            console.error(
-              `[WhatsApp] Failed to dispatch ${notificationType} for ${bookingId}:`,
-              waErr,
-            ),
-          );
-        }
-      })
-      .catch((cfgErr) => console.error('[WhatsApp] Failed to load config:', cfgErr));
+    this.dispatchBookingWhatsAppIfEnabled(bookingId, notificationType, shouldSendWhatsApp, {
+      sentBy: userId,
+      sentByName: staffName,
+      sentByRole: staffRole,
+      baseUrl: clientBaseUrl,
+      routePrefix,
+    });
 
     RRLogService.logActivity(
       isAdvanceReservation ? `Created advance booking ${bookingId}` : `Started booking ${bookingId}`,
@@ -743,9 +798,11 @@ export class RRBookingService {
       throw new Error('Booking not found or has been deleted');
     }
 
+    const shouldSendWhatsApp = updateData['sendWhatsAppNotification'] !== false;
     delete updateData['_id'];
     delete updateData['id'];
     delete updateData['createdAt'];
+    delete updateData['sendWhatsAppNotification'];
 
     this.assertPickupDateAllowedForRole(
       updateData['pickupDateTime'],
@@ -864,25 +921,13 @@ export class RRBookingService {
         },
       );
 
-      RRWhatsAppService.getConfig()
-        .then((waConfig) => {
-          if (waConfig.generalSettings.sendAutomaticNewBooking) {
-            RRWhatsAppService.sendBookingNotification(bookingId, 'new_booking', {
-              isAutomated: true,
-              sentBy: userId,
-              sentByName: userRole || 'Staff',
-              sentByRole: userRole || 'employee',
-              baseUrl: clientBaseUrl,
-              routePrefix,
-            }).catch((waErr) =>
-              console.error(
-                `[WhatsApp] Failed to dispatch new_booking on reservation activation for ${bookingId}:`,
-                waErr,
-              ),
-            );
-          }
-        })
-        .catch((cfgErr) => console.error('[WhatsApp] Failed to load config:', cfgErr));
+      this.dispatchBookingWhatsAppIfEnabled(bookingId, 'new_booking', shouldSendWhatsApp, {
+        sentBy: userId,
+        sentByName: userRole || 'Staff',
+        sentByRole: userRole || 'employee',
+        baseUrl: clientBaseUrl,
+        routePrefix,
+      });
     }
 
     const updated = (await bookingCol.findOne({ id: bookingId }))!;
@@ -900,24 +945,12 @@ export class RRBookingService {
         ? ` | Final Odo: ${updateData['vehicleOdometerEnd']} km`
         : '';
 
-      RRWhatsAppService.getConfig()
-        .then((waConfig) => {
-          if (waConfig.generalSettings.sendAutomaticEndBookingInvoice) {
-            RRWhatsAppService.sendBookingNotification(bookingId, 'end_booking_invoice', {
-              isAutomated: true,
-              sentBy: userId,
-              sentByName: userRole || 'Staff',
-              baseUrl: clientBaseUrl,
-              routePrefix,
-            }).catch((waErr) =>
-              console.error(
-                `[WhatsApp] Failed to dispatch end booking invoice for ${bookingId}:`,
-                waErr,
-              ),
-            );
-          }
-        })
-        .catch((cfgErr) => console.error('[WhatsApp] Failed to load config:', cfgErr));
+      this.dispatchBookingWhatsAppIfEnabled(bookingId, 'end_booking_invoice', shouldSendWhatsApp, {
+        sentBy: userId,
+        sentByName: userRole || 'Staff',
+        baseUrl: clientBaseUrl,
+        routePrefix,
+      });
 
       RRLogService.logActivity(
         `Ended booking ${bookingId}`,
@@ -952,6 +985,18 @@ export class RRBookingService {
       ]
         .filter(Boolean)
         .join(', ');
+
+      const isReservationActivation =
+        booking.status === 'reserved' && updateData['status'] === 'active';
+      if (!isReservationActivation) {
+        this.dispatchBookingWhatsAppIfEnabled(bookingId, 'booking_updated', shouldSendWhatsApp, {
+          sentBy: userId,
+          sentByName: userRole || 'Staff',
+          sentByRole: userRole || 'employee',
+          baseUrl: clientBaseUrl,
+          routePrefix,
+        });
+      }
 
       RRLogService.logActivity(
         `Modified booking ${bookingId}`,
