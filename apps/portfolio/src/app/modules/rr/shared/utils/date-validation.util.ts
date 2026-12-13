@@ -30,18 +30,45 @@ export function isPastDateTime(
 }
 
 /**
+ * Checks if a user role is permitted to create or modify backdated bookings.
+ */
+export function isBackdateAllowedRole(role?: string | null): boolean {
+  return role === 'admin' || role === 'manager';
+}
+
+/**
+ * Checks if two datetime strings represent the same instant (or identical non-empty string).
+ */
+function isSameDateTimeValue(
+  currentVal: string,
+  existingVal: string | null | undefined
+): boolean {
+  if (!existingVal) return false;
+  if (currentVal === existingVal) return true;
+  const currentTime = new Date(currentVal).getTime();
+  const existingTime = new Date(existingVal).getTime();
+  return !isNaN(currentTime) && !isNaN(existingTime) && currentTime === existingTime;
+}
+
+/**
  * Angular Validator that enforces that employees cannot pick backdated dates.
  * Manager and Admin roles pass through unhindered.
+ * When `existingValueFn` is provided (edit/modify flows), keeping the original
+ * pickup date unchanged is allowed so employees can still edit other fields.
  */
 export function backdateValidator(
   isBackdateAllowedFn: () => boolean,
-  graceMinutes: number = 5
+  graceMinutes: number = 5,
+  existingValueFn?: () => string | null | undefined
 ): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     if (!control.value) {
       return null;
     }
     if (isBackdateAllowedFn()) {
+      return null;
+    }
+    if (existingValueFn && isSameDateTimeValue(String(control.value), existingValueFn())) {
       return null;
     }
     if (isPastDateTime(control.value, graceMinutes)) {

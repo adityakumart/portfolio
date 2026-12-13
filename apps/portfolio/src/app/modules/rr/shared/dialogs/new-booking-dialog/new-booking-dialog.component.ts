@@ -65,6 +65,7 @@ import {
 import {
   getMinPickupDateTimeString,
   backdateValidator,
+  isBackdateAllowedRole,
 } from '../../utils/date-validation.util';
 
 import { ScheduleConflict } from '../reserve-booking-dialog/reserve-booking-dialog.component';
@@ -213,10 +214,9 @@ export class RRNewBookingDialogComponent implements OnInit {
 
   // Role & Backdated Booking Restriction State
   currentUser = computed(() => this.rrApi.currentUser());
-  isBackdateAllowed = computed(() => {
-    const role = this.currentUser()?.role;
-    return role === 'admin' || role === 'manager';
-  });
+  isBackdateAllowed = computed(() =>
+    isBackdateAllowedRole(this.currentUser()?.role)
+  );
   minPickupDateTime = computed(() => {
     return this.isBackdateAllowed() ? null : getMinPickupDateTimeString();
   });

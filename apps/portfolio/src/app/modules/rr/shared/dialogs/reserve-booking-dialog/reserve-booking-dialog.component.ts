@@ -43,6 +43,7 @@ import { RRAadharInputComponent } from '../../components/aadhar-input/aadhar-inp
 import {
   getMinPickupDateTimeString,
   backdateValidator,
+  isBackdateAllowedRole,
 } from '../../utils/date-validation.util';
 import { notifyPostBookingWhatsApp } from '../../utils/whatsapp-card-actions.util';
 
@@ -120,10 +121,9 @@ export class RRReserveBookingDialogComponent implements OnInit {
 
   // Role & Backdated Booking Restriction State
   currentUser = computed(() => this.rrApi.currentUser());
-  isBackdateAllowed = computed(() => {
-    const role = this.currentUser()?.role;
-    return role === 'admin' || role === 'manager';
-  });
+  isBackdateAllowed = computed(() =>
+    isBackdateAllowedRole(this.currentUser()?.role)
+  );
   minPickupDateTime = computed(() => {
     return this.isBackdateAllowed() ? null : getMinPickupDateTimeString();
   });
@@ -169,7 +169,14 @@ export class RRReserveBookingDialogComponent implements OnInit {
       // Step 1: Travel Details
       pickupDateTime: [
         '',
-        [Validators.required, backdateValidator(() => this.isBackdateAllowed())],
+        [
+          Validators.required,
+          backdateValidator(
+            () => this.isBackdateAllowed(),
+            5,
+            () => (this.isEditMode() ? this.existingReservation()?.pickupDateTime : null)
+          ),
+        ],
       ],
       durationDays: ['1', Validators.required],
       durationHours: ['0', Validators.required],
