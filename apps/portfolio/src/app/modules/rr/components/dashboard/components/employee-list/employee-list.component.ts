@@ -179,6 +179,12 @@ export class RREmployeeListComponent implements OnInit {
     this.generatedTempPassword.set(val);
   }
 
+  getRegistrationDobCredential(): string {
+    const dobVal = this.employeeFormGroup?.get('dob')?.value as IndianDateInput;
+    const iso = dobVal ? toISODateString(dobVal) : '';
+    return iso || 'Set via DOB field above';
+  }
+
   private initForms() {
     this.employeeFormGroup = this.fb.group({
       id: [''],
@@ -271,7 +277,17 @@ export class RREmployeeListComponent implements OnInit {
       toast.success(`Account for ${e.firstName} ${e.lastName} (${e.id}) activated.`);
       await this.loadEmployees();
       if (this.selectedEmployeeForEdit()?.id === e.id) {
-        this.selectedEmployeeForEdit.update(emp => emp ? ({ ...emp, status: 'active', allowLogin: true }) : null);
+        this.selectedEmployeeForEdit.update(emp =>
+          emp
+            ? {
+                ...emp,
+                status: 'active',
+                allowLogin: true,
+                mustChangePassword: true,
+                isFirstLogin: true,
+              }
+            : null,
+        );
         this.employeeFormGroup.patchValue({ allowLogin: true });
       }
     } catch (err: unknown) {

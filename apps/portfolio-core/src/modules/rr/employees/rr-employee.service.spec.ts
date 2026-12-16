@@ -233,4 +233,130 @@ describe('RREmployeeService & RREmployeeController - Role-Scoped Staff Registry'
       );
     });
   });
+
+  describe('user activation, password lifecycle, and inactivity sweep', () => {
+    const baseStaffPayload = {
+      firstName: 'Policy',
+      lastName: 'User',
+      dob: '1994-03-10',
+      phone: '9800000099',
+      email: 'policy@fleetops.local',
+      aadhar: '111122223333',
+      dl: 'DL11112222333344',
+      address: 'Hub 2',
+      allowLogin: true,
+      status: 'active' as const,
+    };
+
+    it('creates all new users in pending_activation with mandatory first-login password setup regardless of role', async () => {
+      for (const role of ['employee', 'manager', 'admin'] as const) {
+        const created = await RREmployeeService.createEmployee(
+          { ...baseStaffPayload, role },
+          'RRA001',
+          'admin',
+        );
+        expect(created.status).toBe('pending_activation');
+        expect(created.allowLogin).toBe(false);
+        expect(created.isFirstLogin).toBe(true);
+        expect(created.mustChangePassword).toBe(true);
+        expect(created.passwordLastChangedAt).toBeNull();
+        expect(created.lastLoginAt).toBeNull();
+      }
+    });
+
+    it('runs 60-day inactivity sweep including legacy active accounts with null lastLoginAt', async () => {
+      await RREmployeeService.getEmployees(false, 'admin');
+
+      expect(mockCol.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'active',
+          isDeleted: { $ne: true },
+          $or: expect.arrayContaining([
+            { lastLoginAt: { $lt: expect.any(String) } },
+          ]),
+        }),
+        { $set: { status: 'deactivated', allowLogin: false } },
+      );
+    });
+
+    it('reactivates deactivated user and enforces first-login password setup again', async () => {
+      const deactivatedUser: IEmployee = {
+        ...SAMPLE_EMPLOYEES[1],
+        id: 'RRA005',
+        status: 'deactivated',
+        allowLogin: false,
+        isFirstLogin: false,
+        mustChangePassword: false,
+      };
+      mockCol.findOne.mockResolvedValueOnce(deactivatedUser).mockResolvedValueOnce({
+        ...deactivatedUser,
+        status: 'active',
+        allowLogin: true,
+        mustChangePassword: true,
+        isFirstLogin: true,
+        passwordLastChangedAt: null,
+      });
+
+      const updated = await RREmployeeService.activateEmployee('RRA005', 'RRA001', 'admin');
+
+      expect(mockCol.updateOne).toHaveBeenCalledWith(
+        { id: 'RRA005' },
+        {
+          $set: expect.objectContaining({
+            status: 'active',
+            allowLogin: true,
+            mustChangePassword: true,
+            isFirstLogin: true,
+            passwordLastChangedAt: null,
+          }),
+        },
+      );
+      expect(updated.status).toBe('active');
+      expect(updated.mustChangePassword).toBe(true);
+    });
+
+    it('preserves pending_activation status when editing profile fields with allowLogin false', async () => {
+      const pendingUser: IEmployee = {
+        ...SAMPLE_EMPLOYEES[1],
+        id: 'RRA006',
+        status: 'pending_activation',
+        allowLogin: false,
+      };
+      mockCol.findOne.mockResolvedValueOnce(pendingUser).mockResolvedValueOnce(pendingUser);
+
+      await RREmployeeService.updateEmployee(
+        'RRA006',
+        { phone: '9811112222', allowLogin: false },
+        'RRA001',
+        'admin',
+      );
+
+      expect(mockCol.updateOne).toHaveBeenCalledWith(
+        { id: 'RRA006' },
+        {
+          $set: expect.objectContaining({
+            phone: '9811112222',
+            allowLogin: false,
+            status: 'pending_activation',
+          }),
+        },
+      );
+    });
+
+    it('resets password and flags mustChangePassword and isFirstLogin for next login', async () => {
+      const result = await RREmployeeService.resetPassword('RRA002', 'Temp#1234', 'RRA001', 'admin');
+
+      expect(result.temporaryPassword).toBe('Temp#1234');
+      expect(mockCol.updateOne).toHaveBeenCalledWith(
+        { id: 'RRA002' },
+        {
+          $set: expect.objectContaining({
+            mustChangePassword: true,
+            isFirstLogin: true,
+            passwordLastChangedAt: null,
+          }),
+        },
+      );
+    });
+  });
 });

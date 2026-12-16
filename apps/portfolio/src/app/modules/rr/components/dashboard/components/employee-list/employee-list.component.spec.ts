@@ -138,6 +138,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     // Initial Credential selection card must be visible
     await expect(dialog.getByText('Initial Credential for First Login')).toBeVisible();
     await expect(dialog.getByLabel('Date of Birth (DOB)')).toBeVisible();
+    await expect(dialog.getByText('User logs in with their Date of Birth (YYYY-MM-DD).')).toBeVisible();
     await expect(dialog.getByLabel('Temporary Password')).toBeVisible();
 
     // Select Temporary Password option
