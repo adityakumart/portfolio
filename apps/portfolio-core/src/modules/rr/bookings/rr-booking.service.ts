@@ -262,7 +262,7 @@ export class RRBookingService {
       });
     }
 
-    if (userRole !== 'admin') {
+    if (userRole !== 'admin' && userRole !== 'manager') {
       const statusStr = typeof statusParam === 'string' ? statusParam : '';
       const isHistoryFilter =
         (statusStr && (statusStr.includes('completed') || statusStr.includes('cancelled'))) ||
