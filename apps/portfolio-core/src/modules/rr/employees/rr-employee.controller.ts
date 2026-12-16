@@ -1,17 +1,38 @@
 import { Response } from 'express';
 import { IRRRequest } from '../rr.middleware';
-import { RREmployeeService } from './rr-employee.service';
+import { RREmployeeForbiddenError, RREmployeeService } from './rr-employee.service';
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
 }
 
+function handleEmployeeError(res: Response, err: unknown): void {
+  const msg = getErrorMessage(err);
+  if (err instanceof RREmployeeForbiddenError) {
+    res.status(403).json({ error: 'Forbidden', message: msg });
+    return;
+  }
+  if (msg.includes('required') || msg.includes('cannot delete your own')) {
+    res.status(400).json({ error: 'Bad Request', message: msg });
+    return;
+  }
+  if (msg.includes('not found')) {
+    res.status(404).json({ error: 'Not Found', message: msg });
+    return;
+  }
+  if (msg.includes('already exists') || msg.includes('duplicate')) {
+    res.status(409).json({ error: 'Conflict', message: msg });
+    return;
+  }
+  res.status(500).json({ error: 'Internal Server Error', message: msg });
+}
+
 export class RREmployeeController {
   static async getEmployees(req: IRRRequest, res: Response): Promise<void> {
     try {
       const includeDeleted = req.query['includeDeleted'] === 'true';
-      const list = await RREmployeeService.getEmployees(includeDeleted);
+      const list = await RREmployeeService.getEmployees(includeDeleted, req.userRole);
       res.json(list);
     } catch (err: unknown) {
       res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });
@@ -27,16 +48,7 @@ export class RREmployeeController {
       );
       res.status(201).json(newEmployee);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err);
-      if (msg.includes('required')) {
-        res.status(400).json({ error: 'Bad Request', message: msg });
-        return;
-      }
-      if (msg.includes('already exists') || msg.includes('duplicate')) {
-        res.status(409).json({ error: 'Conflict', message: msg });
-        return;
-      }
-      res.status(500).json({ error: 'Internal Server Error', message: msg });
+      handleEmployeeError(res, err);
     }
   }
 
@@ -50,12 +62,7 @@ export class RREmployeeController {
       );
       res.json(updated);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err);
-      if (msg.includes('not found')) {
-        res.status(404).json({ error: 'Not Found', message: msg });
-        return;
-      }
-      res.status(500).json({ error: 'Internal Server Error', message: msg });
+      handleEmployeeError(res, err);
     }
   }
 
@@ -74,12 +81,7 @@ export class RREmployeeController {
         temporaryPassword: updated.temporaryPassword,
       });
     } catch (err: unknown) {
-      const msg = getErrorMessage(err);
-      if (msg.includes('not found')) {
-        res.status(404).json({ error: 'Not Found', message: msg });
-        return;
-      }
-      res.status(500).json({ error: 'Internal Server Error', message: msg });
+      handleEmployeeError(res, err);
     }
   }
 
@@ -94,12 +96,7 @@ export class RREmployeeController {
       );
       res.json(updated);
     } catch (err: unknown) {
-      const msg = getErrorMessage(err);
-      if (msg.includes('not found')) {
-        res.status(404).json({ error: 'Not Found', message: msg });
-        return;
-      }
-      res.status(500).json({ error: 'Internal Server Error', message: msg });
+      handleEmployeeError(res, err);
     }
   }
 
@@ -113,16 +110,7 @@ export class RREmployeeController {
       );
       res.json({ success: true, message: 'Employee deactivated successfully' });
     } catch (err: unknown) {
-      const msg = getErrorMessage(err);
-      if (msg.includes('cannot delete your own')) {
-        res.status(400).json({ error: 'Bad Request', message: msg });
-        return;
-      }
-      if (msg.includes('not found')) {
-        res.status(404).json({ error: 'Not Found', message: msg });
-        return;
-      }
-      res.status(500).json({ error: 'Internal Server Error', message: msg });
+      handleEmployeeError(res, err);
     }
   }
 }

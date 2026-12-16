@@ -83,8 +83,19 @@ export class RREmployeeListComponent implements OnInit {
   @ViewChild('employeeFormDialog') employeeFormDialog!: TemplateRef<unknown>;
   @ViewChild('resetPasswordDialog') resetPasswordDialog!: TemplateRef<unknown>;
 
+  // Role state
+  isAdmin = computed(() => this.rrApi.currentUser()?.role === 'admin');
+  isManager = computed(() => this.rrApi.currentUser()?.role === 'manager');
+
   // Collections data
   employees = signal<IEmployee[]>([]);
+  visibleEmployees = computed(() => {
+    const list = this.employees();
+    if (this.isAdmin()) {
+      return list;
+    }
+    return list.filter((emp) => emp.role !== 'admin');
+  });
 
   // Pagination state
   currentPage = signal(0);
@@ -92,10 +103,10 @@ export class RREmployeeListComponent implements OnInit {
 
   pagedEmployees = computed(() => {
     const start = this.currentPage() * this.pageSize();
-    return this.employees().slice(start, start + this.pageSize());
+    return this.visibleEmployees().slice(start, start + this.pageSize());
   });
 
-  totalPages = computed(() => Math.ceil(this.employees().length / this.pageSize()) || 1);
+  totalPages = computed(() => Math.ceil(this.visibleEmployees().length / this.pageSize()) || 1);
 
   // Modals signals
   editingEmployeeMode = signal<boolean>(false);
@@ -186,11 +197,22 @@ export class RREmployeeListComponent implements OnInit {
     });
   }
 
+  private canManageEmployee(emp: IEmployee): boolean {
+    if (!this.isAdmin() && emp.role === 'admin') {
+      toast.error('Managers cannot manage administrator accounts.');
+      return false;
+    }
+    return true;
+  }
+
   // --- RETRIEVALS ---
   async loadEmployees() {
     try {
       const data = await this.rrApi.getEmployees();
       this.employees.set(data);
+      if (this.currentPage() >= this.totalPages()) {
+        this.currentPage.set(Math.max(0, this.totalPages() - 1));
+      }
     } catch (e) {
       console.error(e);
     }
@@ -215,6 +237,7 @@ export class RREmployeeListComponent implements OnInit {
   }
 
   openEditEmployeeModal(e: IEmployee) {
+    if (!this.canManageEmployee(e)) return;
     this.editingEmployeeMode.set(true);
     this.selectedEmployeeForEdit.set(e);
     this.employeeFormGroup.reset({
@@ -242,6 +265,7 @@ export class RREmployeeListComponent implements OnInit {
   }
 
   async activateEmployee(e: IEmployee) {
+    if (!this.canManageEmployee(e)) return;
     try {
       await this.rrApi.activateEmployee(e.id);
       toast.success(`Account for ${e.firstName} ${e.lastName} (${e.id}) activated.`);
@@ -259,6 +283,7 @@ export class RREmployeeListComponent implements OnInit {
 
   // --- INTERACTIVE RESET PASSWORD MODAL (Task 2) ---
   openResetPasswordModal(e: IEmployee) {
+    if (!this.canManageEmployee(e)) return;
     this.targetEmployeeForReset.set(e);
     this.resetType.set('dob');
     this.resetTempPassword.set(this.generateRandomPassword());
@@ -344,6 +369,11 @@ export class RREmployeeListComponent implements OnInit {
       dob: isoDob,
     };
 
+    if (!this.isAdmin() && payload.role === 'admin') {
+      toast.error('Managers cannot assign administrator privileges.');
+      return;
+    }
+
     if (!this.editingEmployeeMode()) {
       if (this.credentialType() === 'dob') {
         payload.password = isoDob;
@@ -374,6 +404,7 @@ export class RREmployeeListComponent implements OnInit {
   }
 
   async deleteEmployee(e: IEmployee) {
+    if (!this.canManageEmployee(e)) return;
     const currentUser = this.rrApi.currentUser();
     if (currentUser?.id === e.id) {
       toast.error('You cannot delete your own administrative account.');
