@@ -15,7 +15,7 @@
           All Records (Manager View)
         </span>
       } @else {
-        <span hlmBadge variant="outline" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border-amber-500/30 text-amber-500 bg-amber-500/10" title="Showing only bookings you created or ended">
+        <span hlmBadge variant="outline" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border-amber-500/30 text-amber-500 bg-amber-500/10" title="Showing bookings you created, ended, or cancelled">
           My Bookings & Settlements (Staff View)
         </span>
       }
@@ -261,6 +261,12 @@
                   <div class="text-[10px] text-muted-foreground flex items-center gap-1" title="Ended by {{ b.endedByName }} ({{ b.endedBy }})">
                     <span class="font-semibold text-foreground/70">Ended:</span>
                     <span class="truncate max-w-[110px]">{{ b.endedByName }}</span>
+                  </div>
+                }
+                @if (b.status === 'cancelled' && (b.deletedByName || b.closedByName)) {
+                  <div class="text-[10px] text-muted-foreground flex items-center gap-1" title="Cancelled by {{ b.deletedByName || b.closedByName }} ({{ b.deletedBy || b.closedBy }})">
+                    <span class="font-semibold text-foreground/70">Cancelled:</span>
+                    <span class="truncate max-w-[110px]">{{ b.deletedByName || b.closedByName }}</span>
                   </div>
                 }
               </td>
@@ -768,10 +774,10 @@
             </div>
 
             <div class="p-2.5 rounded-lg bg-muted/40 border border-border/40">
-              <span class="text-muted-foreground block text-[10px] uppercase font-bold tracking-wider">Booking Closed By</span>
-              <span class="font-bold text-foreground">{{ selectedBooking()?.endedByName || selectedBooking()?.endedBy || 'Admin Desk' }}</span>
+              <span class="text-muted-foreground block text-[10px] uppercase font-bold tracking-wider">{{ selectedBooking()?.status === 'cancelled' ? 'Booking Cancelled By' : 'Booking Closed By' }}</span>
+              <span class="font-bold text-foreground">{{ selectedBooking()?.endedByName || selectedBooking()?.deletedByName || selectedBooking()?.closedByName || selectedBooking()?.endedBy || selectedBooking()?.deletedBy || selectedBooking()?.closedBy || 'Admin Desk' }}</span>
               <span class="text-[10px] text-muted-foreground block font-mono">
-                Role: {{ (selectedBooking()?.endedByRole || 'Staff') | uppercase }} &bull; {{ (selectedBooking()?.endedAt || selectedBooking()?.returnDateTimeActual) | indianDate:{ includeTime: true } }}
+                Role: {{ (selectedBooking()?.endedByRole || selectedBooking()?.deletedByRole || selectedBooking()?.closedByRole || 'Staff') | uppercase }} &bull; {{ (selectedBooking()?.endedAt || selectedBooking()?.deletedAt || selectedBooking()?.closedAt || selectedBooking()?.returnDateTimeActual) | indianDate:{ includeTime: true } }}
               </span>
             </div>
           </div>

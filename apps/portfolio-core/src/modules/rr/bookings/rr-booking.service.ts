@@ -509,16 +509,21 @@ export class RRBookingService {
       const isHistoryFilter =
         (statusStr && (statusStr.includes('completed') || statusStr.includes('cancelled'))) ||
         isHistoryRequest;
+      const staffOwnershipClauses: Filter<IBooking>[] = [
+        { bookedBy: userId },
+        { endedBy: userId },
+        { deletedBy: userId },
+        { closedBy: userId },
+      ];
       if (isHistoryFilter) {
         andConditions.push({
-          $or: [{ bookedBy: userId }, { endedBy: userId }],
+          $or: staffOwnershipClauses,
         });
       } else {
         andConditions.push({
           $or: [
             { status: { $nin: ['completed', 'cancelled'] } },
-            { bookedBy: userId },
-            { endedBy: userId },
+            ...staffOwnershipClauses,
           ],
         });
       }
