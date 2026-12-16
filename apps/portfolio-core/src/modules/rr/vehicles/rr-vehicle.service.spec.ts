@@ -226,3 +226,128 @@ describe('RRVehicleService - Maintenance Release Batch', () => {
     });
   });
 });
+
+describe('RRVehicleService - Role Guard for Availability Updates', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects employee from updating availability dates or In Service / In Contract vehicles', async () => {
+    const findOneMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        regNo: 'AP-05-CC-9012',
+        manufacturer: 'Mahindra',
+        name: 'Scorpio N',
+        status: 'maintenance',
+      })
+      .mockResolvedValueOnce({
+        regNo: 'AP-05-DD-3456',
+        manufacturer: 'Honda',
+        name: 'City',
+        status: 'contract',
+      })
+      .mockResolvedValueOnce({
+        regNo: 'AP-05-AA-1234',
+        manufacturer: 'Maruti',
+        name: 'Swift Dzire',
+        status: 'available',
+      });
+    const updateOneMock = vi.fn();
+
+    vi.mocked(RRDb.getVehiclesCol).mockResolvedValue({
+      findOne: findOneMock,
+      updateOne: updateOneMock,
+    } as never);
+
+    await expect(
+      RRVehicleService.updateVehicle(
+        'AP-05-CC-9012',
+        { availableBy: '2026-12-20', nextAvailableDate: '2026-12-20' },
+        'RRA002',
+        'employee',
+      ),
+    ).rejects.toThrow(/Forbidden/i);
+
+    await expect(
+      RRVehicleService.updateVehicle(
+        'AP-05-DD-3456',
+        { status: 'available', availableBy: null, nextAvailableDate: null },
+        'RRA002',
+        'employee',
+      ),
+    ).rejects.toThrow(/Forbidden/i);
+
+    await expect(
+      RRVehicleService.updateVehicle(
+        'AP-05-AA-1234',
+        { availableBy: '2026-12-25' },
+        'RRA002',
+        'employee',
+      ),
+    ).rejects.toThrow(/Forbidden/i);
+
+    expect(updateOneMock).not.toHaveBeenCalled();
+  });
+
+  it('allows manager and admin to update In Service and In Contract availability dates, and allows employee end-booking vehicle release', async () => {
+    const maintenanceVehicle = {
+      regNo: 'AP-05-CC-9012',
+      manufacturer: 'Mahindra',
+      name: 'Scorpio N',
+      status: 'maintenance',
+    };
+    const contractVehicle = {
+      regNo: 'AP-05-DD-3456',
+      manufacturer: 'Honda',
+      name: 'City',
+      status: 'contract',
+    };
+    const bookedVehicle = {
+      regNo: 'AP-05-AA-1234',
+      manufacturer: 'Maruti',
+      name: 'Swift Dzire',
+      status: 'in_booking',
+    };
+
+    const findOneMock = vi
+      .fn()
+      .mockResolvedValueOnce(maintenanceVehicle)
+      .mockResolvedValueOnce({ ...maintenanceVehicle, availableBy: '2026-12-22' })
+      .mockResolvedValueOnce(contractVehicle)
+      .mockResolvedValueOnce({ ...contractVehicle, availableBy: '2026-12-30' })
+      .mockResolvedValueOnce(bookedVehicle)
+      .mockResolvedValueOnce({ ...bookedVehicle, status: 'available', odometer: '36000', bookingId: null });
+    const updateOneMock = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+
+    vi.mocked(RRDb.getVehiclesCol).mockResolvedValue({
+      findOne: findOneMock,
+      updateOne: updateOneMock,
+    } as never);
+
+    const mgrUpdated = await RRVehicleService.updateVehicle(
+      'AP-05-CC-9012',
+      { availableBy: '2026-12-22', nextAvailableDate: '2026-12-22' },
+      'RRA004',
+      'manager',
+    );
+    expect(mgrUpdated.availableBy).toBe('2026-12-22');
+
+    const adminUpdated = await RRVehicleService.updateVehicle(
+      'AP-05-DD-3456',
+      { availableBy: '2026-12-30', nextAvailableDate: '2026-12-30' },
+      'RRA001',
+      'admin',
+    );
+    expect(adminUpdated.availableBy).toBe('2026-12-30');
+
+    const empEnded = await RRVehicleService.updateVehicle(
+      'AP-05-AA-1234',
+      { odometer: '36000', status: 'available', bookingId: null },
+      'RRA002',
+      'employee',
+    );
+    expect(empEnded.status).toBe('available');
+    expect(updateOneMock).toHaveBeenCalledTimes(3);
+  });
+});

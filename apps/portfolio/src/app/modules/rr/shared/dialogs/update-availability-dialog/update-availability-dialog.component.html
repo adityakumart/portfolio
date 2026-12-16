@@ -3,9 +3,14 @@
   <div class="px-6 py-4 border-b border-border bg-muted/20 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div
-        class="w-9 h-9 rounded-xl flex items-center justify-center border shadow-xs bg-rose-500/10 border-rose-500/20 text-rose-500"
+        class="w-9 h-9 rounded-xl flex items-center justify-center border shadow-xs"
+        [ngClass]="
+          isContract
+            ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-500'
+            : 'bg-rose-500/10 border-rose-500/20 text-rose-500'
+        "
       >
-        <ng-icon name="lucideWrench" class="text-lg"></ng-icon>
+        <ng-icon [name]="isContract ? 'lucideFileText' : 'lucideWrench'" class="text-lg"></ng-icon>
       </div>
       <div>
         <h3 class="text-base font-bold text-foreground leading-tight">Update Vehicle Availability</h3>
@@ -45,9 +50,14 @@
             <span
               hlmBadge
               variant="outline"
-              class="font-bold text-[10px] uppercase text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/30"
+              class="font-bold text-[10px] uppercase"
+              [ngClass]="
+                isContract
+                  ? 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30'
+                  : 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/30'
+              "
             >
-              {{ v.status === 'maintenance' ? 'In Service' : v.status }}
+              {{ statusDisplayLabel }}
             </span>
           </div>
 
@@ -69,13 +79,17 @@
         </hlm-date-picker>
 
         <p class="text-[11px] text-muted-foreground">
-          Estimated date when this vehicle is scheduled to complete servicing/maintenance and return to available fleet.
+          {{
+            isContract
+              ? 'Estimated date when the corporate contract concludes and this vehicle returns to available fleet.'
+              : 'Estimated date when this vehicle is scheduled to complete servicing/maintenance and return to available fleet.'
+          }}
         </p>
 
         @if (willMarkAvailable) {
           <div class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium flex items-start gap-2">
             <ng-icon name="lucideCheck" class="text-sm shrink-0 mt-0.5 text-emerald-500"></ng-icon>
-            <span>Selected date is today or earlier. Submitting will <strong>Mark Available</strong> and remove this vehicle from In Service.</span>
+            <span>Selected date is today or earlier. Submitting will <strong>Mark Available</strong> and remove this vehicle from {{ statusDisplayLabel }}.</span>
           </div>
         }
 
