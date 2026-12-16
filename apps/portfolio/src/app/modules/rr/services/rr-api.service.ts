@@ -1195,6 +1195,7 @@ export class RRApiService {
     page?: number;
     limit?: number;
     search?: string;
+    all?: boolean;
   }): Promise<ILogsResponse> {
     let httpParams = new HttpParams();
     if (params?.from) httpParams = httpParams.set('from', params.from);
@@ -1202,6 +1203,7 @@ export class RRApiService {
     if (params?.page) httpParams = httpParams.set('page', params.page.toString());
     if (params?.limit) httpParams = httpParams.set('limit', params.limit.toString());
     if (params?.search) httpParams = httpParams.set('search', params.search);
+    if (params?.all) httpParams = httpParams.set('all', 'true');
 
     const res = await firstValueFrom(
       this.http.get<ILogsResponse | ILog[]>(`${this.baseUrl}/logs`, {

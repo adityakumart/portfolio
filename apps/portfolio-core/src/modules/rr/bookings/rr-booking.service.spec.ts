@@ -259,6 +259,20 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       const managerQuery = findMock.mock.calls.at(-1)?.[0];
       expect(JSON.stringify(managerQuery)).not.toContain('bookedBy');
       expect(JSON.stringify(managerQuery)).not.toContain('endedBy');
+
+      await RRBookingService.getBookings(
+        { history: 'true', page: 1, limit: 10 },
+        'RRA003',
+        'Manager',
+      );
+      const historyManagerQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
+      const serialized = JSON.stringify(historyManagerQuery);
+      expect(serialized).not.toContain('bookedBy');
+      expect(serialized).not.toContain('endedBy');
+      expect(serialized).not.toContain('isDeleted');
+      expect(historyManagerQuery.$and).toContainEqual({
+        status: { $in: ['completed', 'cancelled', 'reserved'] },
+      });
     });
 
     it('restricts historical bookings for employee to bookedBy or endedBy current user', async () => {

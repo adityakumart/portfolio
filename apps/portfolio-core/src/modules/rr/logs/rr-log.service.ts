@@ -61,34 +61,59 @@ export class RRLogService {
         .toArray();
     }
 
-    const query: Filter<ILog> = {};
+    const andConditions: Filter<ILog>[] = [];
 
     if (options?.from || options?.to) {
-      const timeCond: Record<string, Date> = {};
-      if (options.from) {
-        timeCond['$gte'] = new Date(`${options.from}T00:00:00`);
+      const fromDate = options.from ? new Date(`${options.from}T00:00:00`) : null;
+      const toDate = options.to ? new Date(`${options.to}T23:59:59.999`) : null;
+      const fromIso = options.from ? `${options.from}T00:00:00.000Z` : null;
+      const toIso = options.to ? `${options.to}T23:59:59.999Z` : null;
+
+      const dateCond: Record<string, Date> = {};
+      if (fromDate && !isNaN(fromDate.getTime())) dateCond['$gte'] = fromDate;
+      if (toDate && !isNaN(toDate.getTime())) dateCond['$lte'] = toDate;
+
+      const isoCond: Record<string, string> = {};
+      if (fromIso) isoCond['$gte'] = fromIso;
+      if (toIso) isoCond['$lte'] = toIso;
+
+      const dateOrClauses: Filter<ILog>[] = [];
+      if (Object.keys(dateCond).length > 0) {
+        dateOrClauses.push({ timestamp: dateCond as unknown as Date });
       }
-      if (options.to) {
-        timeCond['$lte'] = new Date(`${options.to}T23:59:59.999`);
+      if (Object.keys(isoCond).length > 0) {
+        dateOrClauses.push({ timestamp: isoCond as unknown as Date });
+        dateOrClauses.push({ time: isoCond as unknown as string });
       }
-      query['timestamp'] = timeCond as unknown as Date;
+
+      if (dateOrClauses.length > 0) {
+        andConditions.push({ $or: dateOrClauses });
+      }
     }
 
     if (options?.search && typeof options.search === 'string' && options.search.trim()) {
       const searchRegex = safeRegex(options.search.trim(), 'i');
-      query.$or = [
-        { action: { $regex: searchRegex } },
-        { performedBy: { $regex: searchRegex } },
-        { role: { $regex: searchRegex } },
-        { details: { $regex: searchRegex } },
-      ];
+      andConditions.push({
+        $or: [
+          { action: { $regex: searchRegex } },
+          { performedBy: { $regex: searchRegex } },
+          { role: { $regex: searchRegex } },
+          { details: { $regex: searchRegex } },
+        ],
+      });
     }
+
+    const query: Filter<ILog> =
+      andConditions.length > 1
+        ? { $and: andConditions }
+        : andConditions.length === 1
+          ? andConditions[0]
+          : {};
 
     if (options?.all === 'true' || options?.all === true) {
       return await logsCol
         .find(query)
         .sort({ timestamp: -1, _id: -1 })
-        .limit(1000)
         .toArray();
     }
 

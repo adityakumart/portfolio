@@ -331,8 +331,8 @@ export class RRHistoryComponent implements OnInit {
 
   resetFilters() {
     this.vehicleFilter.set('');
-    this.fromDateFilter.set('');
-    this.toDateFilter.set('');
+    this.fromDateFilter.set(null);
+    this.toDateFilter.set(null);
     this.customerFilter.set('');
     this.currentPage.set(0);
     this.isVehicleDropdownOpen.set(false);
