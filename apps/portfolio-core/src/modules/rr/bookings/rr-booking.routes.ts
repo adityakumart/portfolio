@@ -6,6 +6,7 @@ const rrBookingRouter = Router();
 
 // Advance sweeps and vehicle helpers
 rrBookingRouter.post('/advance/auto-close', authenticateRRToken, RRBookingController.autoCloseIdleAdvance);
+rrBookingRouter.post('/advance/activate-due', authenticateRRToken, RRBookingController.activateDueAdvance);
 rrBookingRouter.get('/vehicles/autocomplete', authenticateRRToken, RRBookingController.getBookingVehiclesAutocomplete);
 rrBookingRouter.get('/vehicles', authenticateRRToken, RRBookingController.getBookingVehiclesAutocomplete);
 

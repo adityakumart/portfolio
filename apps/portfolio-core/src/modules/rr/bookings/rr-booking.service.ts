@@ -6,9 +6,15 @@ import { IVehicle } from '../vehicles/rr-vehicle.model';
 import { BillingService } from '../customers/billing.service';
 import { RRWhatsAppService } from '../whatsapp/rr-whatsapp.service';
 import { safeRegex } from '../../../common/utils/security/regex.util';
-import { IRRWhatsAppTemplateId } from '@portfolio/shared-types';
+import {
+  IAdvanceActivationSweepResult,
+  IRRWhatsAppTemplateId,
+} from '@portfolio/shared-types';
 
 export class RRBookingService {
+  private static advanceActivationIntervalId: NodeJS.Timeout | null = null;
+  private static advanceActivationInitialTimerId: NodeJS.Timeout | null = null;
+  private static isRunningAdvanceActivationSweep = false;
   /**
    * Enforces role-based backdated pickup restrictions: only 'admin' and 'manager'
    * may create or modify bookings with a pickupDateTime earlier than the 5-minute buffer.
@@ -114,15 +120,21 @@ export class RRBookingService {
   /**
    * Sweeps and auto-closes advance reservations idle for > 2 hours past scheduled pickup time.
    */
-  static async autoCloseIdleAdvanceBookings(): Promise<{
+  static async autoCloseIdleAdvanceBookings(
+    referenceDate: Date = new Date(),
+  ): Promise<{
     closedCount: number;
     closedBookingIds: string[];
   }> {
     try {
       const bookingCol = await RRDb.getBookingsCol();
       const vehCol = await RRDb.getVehiclesCol();
+      if (!bookingCol || !vehCol) {
+        return { closedCount: 0, closedBookingIds: [] };
+      }
 
-      const twoHoursAgoMs = Date.now() - 2 * 60 * 60 * 1000;
+      const nowMs = referenceDate.getTime();
+      const twoHoursAgoMs = nowMs - 2 * 60 * 60 * 1000;
 
       const reservedBookings = await bookingCol
         .find({
@@ -142,7 +154,7 @@ export class RRBookingService {
       }
 
       const closedBookingIds: string[] = [];
-      const nowIso = new Date().toISOString();
+      const nowIso = referenceDate.toISOString();
 
       for (const booking of overdueBookings) {
         await bookingCol.updateOne(
@@ -209,6 +221,160 @@ export class RRBookingService {
   }
 
   /**
+   * Starts the periodic background sweep that transitions 'available' vehicles
+   * to 'in_booking' once an advance reservation's scheduled pickup time begins.
+   */
+  static startAdvanceActivationBatch(intervalMs = 60 * 1000): void {
+    if (this.advanceActivationIntervalId || this.advanceActivationInitialTimerId) {
+      return;
+    }
+
+    console.log(
+      '[RR Advance Activation] Initializing scheduled advance-booking vehicle activation sweep...',
+    );
+
+    this.advanceActivationInitialTimerId = setTimeout(() => {
+      this.advanceActivationInitialTimerId = null;
+      this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[RR Advance Activation] Initial sweep error:', err),
+      );
+    }, 10000);
+
+    this.advanceActivationIntervalId = setInterval(() => {
+      this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[RR Advance Activation] Scheduled sweep error:', err),
+      );
+    }, intervalMs);
+  }
+
+  static stopAdvanceActivationBatch(): void {
+    if (this.advanceActivationInitialTimerId) {
+      clearTimeout(this.advanceActivationInitialTimerId);
+      this.advanceActivationInitialTimerId = null;
+    }
+    if (this.advanceActivationIntervalId) {
+      clearInterval(this.advanceActivationIntervalId);
+      this.advanceActivationIntervalId = null;
+      console.log('[RR Advance Activation] Background sweep halted.');
+    }
+  }
+
+  /**
+   * Transitions available vehicles to 'in_booking' when an advance reservation's
+   * scheduled pickupDateTime has started (pickupDateTime <= now < returnDateTime).
+   * Keeps vehicles 'available' prior to pickupDateTime.
+   */
+  static async activateDueAdvanceBookings(
+    referenceDate: Date = new Date(),
+  ): Promise<IAdvanceActivationSweepResult> {
+    if (this.isRunningAdvanceActivationSweep) {
+      return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+    }
+
+    this.isRunningAdvanceActivationSweep = true;
+    try {
+      await this.autoCloseIdleAdvanceBookings(referenceDate).catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed to auto-close idle advance bookings:', err),
+      );
+
+      const bookingCol = await RRDb.getBookingsCol();
+      const vehCol = await RRDb.getVehiclesCol();
+      if (!bookingCol || !vehCol) {
+        return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+      }
+
+      const nowMs = referenceDate.getTime();
+      const nowIso = referenceDate.toISOString();
+
+      const reservedBookings = await bookingCol
+        .find({
+          status: 'reserved',
+          isDeleted: { $ne: true },
+          isClosed: { $ne: true },
+        })
+        .toArray();
+
+      const dueBookings = reservedBookings
+        .filter((b) => {
+          if (!b.pickupDateTime || !b.vehicleRegNo) return false;
+          const pickupMs = new Date(b.pickupDateTime).getTime();
+          if (isNaN(pickupMs) || pickupMs > nowMs) return false;
+          if (b.returnDateTime) {
+            const returnMs = new Date(b.returnDateTime).getTime();
+            if (!isNaN(returnMs) && returnMs <= nowMs) return false;
+          }
+          return true;
+        })
+        .sort(
+          (a, b) =>
+            new Date(a.pickupDateTime).getTime() - new Date(b.pickupDateTime).getTime(),
+        );
+
+      if (dueBookings.length === 0) {
+        return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+      }
+
+      const activatedBookingIds: string[] = [];
+      const updatedVehicleRegNos: string[] = [];
+
+      for (const booking of dueBookings) {
+        const vehicle = await vehCol.findOne({
+          regNo: booking.vehicleRegNo,
+          isDeleted: { $ne: true },
+        });
+        if (!vehicle || vehicle.status !== 'available') {
+          continue;
+        }
+
+        const updateResult = await vehCol.updateOne(
+          {
+            regNo: booking.vehicleRegNo,
+            status: 'available',
+            isDeleted: { $ne: true },
+          },
+          {
+            $set: {
+              status: 'in_booking',
+              bookingId: booking.id,
+              updatedAt: nowIso,
+            },
+          },
+        );
+
+        if (updateResult?.modifiedCount === 0) {
+          continue;
+        }
+
+        activatedBookingIds.push(booking.id);
+        updatedVehicleRegNos.push(booking.vehicleRegNo);
+
+        RRLogService.logActivity(
+          `Activated vehicle ${booking.vehicleRegNo} for advance booking ${booking.id}`,
+          'system',
+          'system',
+          `Vehicle ${booking.vehicleRegNo} transitioned from available to in_booking because advance booking ${booking.id} scheduled pickup (${booking.pickupDateTime}) started.`,
+        ).catch((logErr) =>
+          console.error('[AuditLog] Failed to log advance booking vehicle activation:', logErr),
+        );
+      }
+
+      return {
+        activatedCount: activatedBookingIds.length,
+        activatedBookingIds,
+        updatedVehicleRegNos,
+      };
+    } catch (err) {
+      console.error(
+        '[RRBookingService.activateDueAdvanceBookings] Error running activation sweep:',
+        err,
+      );
+      return { activatedCount: 0, activatedBookingIds: [], updatedVehicleRegNos: [] };
+    } finally {
+      this.isRunningAdvanceActivationSweep = false;
+    }
+  }
+
+  /**
    * Retrieves bookings matching query filters with role-based scoping and pagination.
    */
   static async getBookings(
@@ -244,8 +410,8 @@ export class RRBookingService {
       (typeof statusParam === 'string' &&
         (statusParam.includes('reserved') || statusParam.includes('cancelled')))
     ) {
-      await this.autoCloseIdleAdvanceBookings().catch((err) =>
-        console.error('[AutoCloseSweep] Failed to auto-close idle advance bookings:', err),
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed to sweep due advance bookings:', err),
       );
     }
 
@@ -513,8 +679,20 @@ export class RRBookingService {
     const cleanBookingData = { ...rawPayload };
     delete cleanBookingData.sendWhatsAppNotification;
 
+    if (!isAdvanceReservation && cleanBookingData.agreeBookingUpdates === false) {
+      throw new Error(
+        'Mandatory booking updates and payment intimation agreement must be accepted.',
+      );
+    }
+
     const newBooking: IBooking = {
       ...cleanBookingData,
+      ...(cleanBookingData.agreeBookingUpdates !== undefined
+        ? { agreeBookingUpdates: Boolean(cleanBookingData.agreeBookingUpdates) }
+        : {}),
+      ...(cleanBookingData.agreeFutureOffers !== undefined
+        ? { agreeFutureOffers: Boolean(cleanBookingData.agreeFutureOffers) }
+        : {}),
       id: bookingId,
       status: isAdvanceReservation ? 'reserved' : cleanBookingData.status || 'active',
       bookedBy: userId,
@@ -542,6 +720,15 @@ export class RRBookingService {
           },
         },
       );
+    } else {
+      const pickupMs = new Date(newBooking.pickupDateTime).getTime();
+      const returnMs = new Date(newBooking.returnDateTime).getTime();
+      const nowMs = Date.now();
+      if (!isNaN(pickupMs) && pickupMs <= nowMs && (isNaN(returnMs) || returnMs > nowMs)) {
+        await this.activateDueAdvanceBookings(new Date(nowMs)).catch((err) =>
+          console.error('[AdvanceActivationSweep] Immediate activation failed:', err),
+        );
+      }
     }
 
     const notificationType: IRRWhatsAppTemplateId = isAdvanceReservation
@@ -847,6 +1034,15 @@ export class RRBookingService {
     }
 
     const isClosing = updateData['status'] === 'completed' || updateData['status'] === 'cancelled';
+    if (
+      !isClosing &&
+      (updateData['status'] === 'active' || booking.status === 'active') &&
+      updateData['agreeBookingUpdates'] === false
+    ) {
+      throw new Error(
+        'Mandatory booking updates and payment intimation agreement must be accepted.',
+      );
+    }
     let enderName: string | undefined = undefined;
     let enderRole: string | undefined = undefined;
     if (isClosing) {
@@ -856,6 +1052,12 @@ export class RRBookingService {
     }
 
     const setDoc: Record<string, unknown> = { ...updateData };
+    if ('agreeBookingUpdates' in updateData) {
+      setDoc['agreeBookingUpdates'] = Boolean(updateData['agreeBookingUpdates']);
+    }
+    if ('agreeFutureOffers' in updateData) {
+      setDoc['agreeFutureOffers'] = Boolean(updateData['agreeFutureOffers']);
+    }
     if (isClosing) {
       setDoc['endedAt'] = updateData['endedAt'] || new Date().toISOString();
       setDoc['endedBy'] = userId;
@@ -895,6 +1097,9 @@ export class RRBookingService {
       }
 
       await vehCol.updateOne({ regNo: booking.vehicleRegNo }, { $set: vehicleUpdateDoc });
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed after booking completion:', err),
+      );
     } else if (updateData['status'] === 'cancelled') {
       const curVeh = await vehCol.findOne({ regNo: booking.vehicleRegNo });
       if (curVeh && curVeh.bookingId === bookingId) {
@@ -909,6 +1114,9 @@ export class RRBookingService {
           },
         );
       }
+      await this.activateDueAdvanceBookings().catch((err) =>
+        console.error('[AdvanceActivationSweep] Failed after booking cancellation:', err),
+      );
     } else if (booking.status === 'reserved' && updateData['status'] === 'active') {
       await vehCol.updateOne(
         { regNo: booking.vehicleRegNo },
@@ -928,6 +1136,43 @@ export class RRBookingService {
         baseUrl: clientBaseUrl,
         routePrefix,
       });
+    } else if (booking.status === 'reserved') {
+      const effectivePickup = (updateData['pickupDateTime'] || booking.pickupDateTime) as string;
+      const effectiveReturn = (updateData['returnDateTime'] || booking.returnDateTime) as string;
+      const effectiveRegNo = (updateData['vehicleRegNo'] || booking.vehicleRegNo) as string;
+      const pickupMs = new Date(effectivePickup).getTime();
+      const returnMs = new Date(effectiveReturn).getTime();
+      const nowMs = Date.now();
+      const vehicleSwapped =
+        typeof updateData['vehicleRegNo'] === 'string' &&
+        updateData['vehicleRegNo'] !== booking.vehicleRegNo;
+
+      if (booking.vehicleRegNo && ((!isNaN(pickupMs) && pickupMs > nowMs) || vehicleSwapped)) {
+        const prevVeh = await vehCol.findOne({ regNo: booking.vehicleRegNo });
+        if (prevVeh && prevVeh.status === 'in_booking' && prevVeh.bookingId === bookingId) {
+          await vehCol.updateOne(
+            { regNo: booking.vehicleRegNo },
+            {
+              $set: {
+                status: 'available',
+                bookingId: null,
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          );
+        }
+      }
+
+      if (
+        effectiveRegNo &&
+        !isNaN(pickupMs) &&
+        pickupMs <= nowMs &&
+        (isNaN(returnMs) || returnMs > nowMs)
+      ) {
+        await this.activateDueAdvanceBookings(new Date(nowMs)).catch((err) =>
+          console.error('[AdvanceActivationSweep] Failed after reservation update:', err),
+        );
+      }
     }
 
     const updated = (await bookingCol.findOne({ id: bookingId }))!;

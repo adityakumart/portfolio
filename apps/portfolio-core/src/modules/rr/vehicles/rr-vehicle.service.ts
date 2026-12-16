@@ -3,6 +3,7 @@ import { RRDb } from '../common/rr-db.util';
 import { RRLogService } from '../logs/rr-log.service';
 import { IVehicle } from './rr-vehicle.model';
 import { BookingStatus } from '../bookings/rr-booking.model';
+import { RRBookingService } from '../bookings/rr-booking.service';
 import { IMaintenanceReleaseSweepResult } from '@portfolio/shared-types';
 import { safeRegex, escapeRegex } from '../../../common/utils/security/regex.util';
 
@@ -275,6 +276,9 @@ export class RRVehicleService {
     includeDeleted?: string | boolean;
   }): Promise<IVehicle[] | Array<Record<string, unknown>>> {
     await this.releaseDueMaintenanceVehicles();
+    await RRBookingService.activateDueAdvanceBookings().catch((err) =>
+      console.error('[AdvanceActivationSweep] Failed during getVehicles:', err),
+    );
     const col = await RRDb.getVehiclesCol();
     const filter: Filter<IVehicle> = {};
 
@@ -558,6 +562,9 @@ export class RRVehicleService {
     regNo: string,
   ): Promise<{ regNo: string; isAvailable: boolean; status: string }> {
     await this.releaseDueMaintenanceVehicles();
+    await RRBookingService.activateDueAdvanceBookings().catch((err) =>
+      console.error('[AdvanceActivationSweep] Failed during checkAvailability:', err),
+    );
     const col = await RRDb.getVehiclesCol();
     const vehicle = await col.findOne({ regNo, isDeleted: { $ne: true } });
     if (!vehicle) {

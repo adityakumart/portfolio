@@ -243,4 +243,89 @@ test.describe('RR Module - Dashboard Stats View Component', () => {
       await expect(page.getByRole('link', { name: /Full Audit Console/i })).toBeVisible();
     });
   });
+
+  test.describe('Advance Booking Vehicle Status Lifecycle', () => {
+    test('should show AVAILABLE in Total Fleet and RESERVED in Reserved Fleet before pickup starts, and ACTIVE BOOKING once in_booking at pickup start', async ({ page }) => {
+      const preStartVehicles = MOCK_ADMIN_VEHICLES.map((v) =>
+        v.regNo === 'AP-05-AA-1234' ? { ...v, status: 'available' as const } : { ...v }
+      );
+      const futureReservation = {
+        id: 'RRB-ADV-101',
+        vehicleRegNo: 'AP-05-AA-1234',
+        vehicleName: 'Swift Dzire',
+        vehicleManufacturer: 'Maruti Suzuki',
+        vehicleModel: '2024',
+        vehicleOdometerStart: '45200',
+        extraKmPrice: '12',
+        extraHourPrice: '150',
+        renterFirstName: 'Anil',
+        renterSecondName: 'Sharma',
+        renterFatherName: 'Ramesh Sharma',
+        renterAadhar: '123456789012',
+        renterDL: 'AP05202000012345',
+        renterPhone: '9876500001',
+        renterAddress: 'Kakinada',
+        guarFirstName: 'Ravi',
+        guarSecondName: 'Kumar',
+        guarFatherName: 'Surya',
+        guarPhone: '9876500002',
+        guarAddress: 'Kakinada',
+        pickupDateTime: new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 16),
+        durationDays: '1',
+        durationHours: '0',
+        returnDateTime: new Date(Date.now() + 48 * 3600 * 1000).toISOString().slice(0, 16),
+        totalKmLimit: '300',
+        travelPurpose: 'Trip',
+        travelFrom: 'Hub',
+        travelTo: 'Vizag',
+        depositType: 'cash' as const,
+        totalRentalAmount: '2500',
+        discount: '0',
+        discountType: 'none',
+        finalRentalAmount: '2500',
+        amountPaid: '500',
+        pendingAmount: '2000',
+        status: 'reserved' as const,
+        createdAt: new Date().toISOString(),
+      };
+
+      await setupRRRouteMocks(page, {
+        vehicles: preStartVehicles,
+        bookings: [futureReservation],
+        stats: { ...MOCK_STATS, reserved: 1 },
+      });
+      await injectRRSession(page, { user: MOCK_EMPLOYEE_USER });
+      await page.goto('/user/rr/dashboard');
+      await page.waitForLoadState('domcontentloaded');
+
+      // 1. Before pickup starts, vehicle remains AVAILABLE in Total Fleet
+      const totalFleetCard = page.locator('div[hlmCard]').filter({ hasText: 'Total Fleet' });
+      await totalFleetCard.click();
+      const dzireFleetCard = page.locator('app-rr-vehicle-card', { hasText: 'Swift Dzire' }).first();
+      await expect(dzireFleetCard.getByText('AVAILABLE', { exact: true })).toBeVisible();
+
+      // 2. Reserved Fleet shows RESERVED badge (not ACTIVE BOOKING) for the pre-start reservation
+      const reservedFleetCard = page.locator('div[hlmCard]').filter({ hasText: 'Reserved Fleet' });
+      await reservedFleetCard.click();
+      const dzireReservedCard = page.locator('app-rr-vehicle-card', { hasText: 'Swift Dzire' }).first();
+      await expect(dzireReservedCard.getByText('RESERVED', { exact: true })).toBeVisible();
+
+      // 3. Once advance booking start date arrives, backend transitions vehicle to in_booking -> shows ACTIVE BOOKING
+      const startedVehicles = preStartVehicles.map((v) =>
+        v.regNo === 'AP-05-AA-1234'
+          ? { ...v, status: 'in_booking' as const, bookingId: 'RRB-ADV-101' }
+          : v
+      );
+      await page.route('**/api/rr/vehicles*', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(startedVehicles),
+        });
+      });
+
+      await totalFleetCard.click();
+      await expect(dzireFleetCard.getByText('ACTIVE BOOKING')).toBeVisible();
+    });
+  });
 });

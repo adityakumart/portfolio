@@ -311,6 +311,10 @@ export interface IBooking {
 
   // WhatsApp & automated notification tracking
   notifications?: IBookingNotifications;
+
+  // Customer communication & promotional consent flags
+  agreeBookingUpdates?: boolean;
+  agreeFutureOffers?: boolean;
 }
 
 export interface ICloseAdvanceBookingPayload {
@@ -328,6 +332,12 @@ export interface IAutoCloseSweepResult {
 export interface IMaintenanceReleaseSweepResult {
   releasedCount: number;
   releasedRegNos: string[];
+}
+
+export interface IAdvanceActivationSweepResult {
+  activatedCount: number;
+  activatedBookingIds: string[];
+  updatedVehicleRegNos: string[];
 }
 
 export interface ICustomerIntimation {
