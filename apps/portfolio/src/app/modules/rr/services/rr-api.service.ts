@@ -709,9 +709,26 @@ export class RRApiService {
 
   private validateCurrentRouteAccess(user: IRRUser): void {
     const currentUrl = this.router.url;
-    // If employee is on admin-only route but their role was revoked from admin
-    if (currentUrl.includes('/user/rr/dashboard/employees') && user.role !== 'admin') {
+    const isAdminOnlyRoute =
+      currentUrl.includes('/user/rr/announcements') ||
+      currentUrl.includes('/user/rr/home-content') ||
+      currentUrl.includes('/user/rr/feedback/manage') ||
+      currentUrl.includes('/user/rr/whatsapp-templates');
+    const isManagerOrAdminRoute =
+      currentUrl.includes('/user/rr/employee/list') ||
+      currentUrl.includes('/user/rr/dashboard/employees') ||
+      currentUrl.includes('/user/rr/activity-logs') ||
+      currentUrl.includes('/user/rr/reports') ||
+      (currentUrl.includes('/user/rr/feedback') && !currentUrl.includes('/user/rr/feedback/manage'));
+
+    if (isAdminOnlyRoute && user.role !== 'admin') {
       console.warn('[Security] Admin access revoked for current route. Redirecting to desk dashboard.');
+      this.router.navigate(['/user/rr/dashboard']);
+      return;
+    }
+
+    if (isManagerOrAdminRoute && user.role !== 'admin' && user.role !== 'manager') {
+      console.warn('[Security] Manager/Admin access revoked for current route. Redirecting to desk dashboard.');
       this.router.navigate(['/user/rr/dashboard']);
     }
   }
