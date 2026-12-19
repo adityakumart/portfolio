@@ -328,7 +328,7 @@
                       [vehicle]="v"
                       variant="stats"
                       [showReserveBtn]="activeCategory() === 'fleet'"
-                      [canUpdateAvailability]="isManagerOrAdmin()"
+                      [canUpdateAvailability]="true"
                       [isCardClickable]="activeCategory() !== 'fleet'"
                       (reserveClick)="reserveVehicle(v)"
                       (bookNow)="bookVehicle($event)"
@@ -366,7 +366,7 @@
                       [vehicle]="v"
                       variant="stats"
                       [showReserveBtn]="activeCategory() === 'fleet'"
-                      [canUpdateAvailability]="isManagerOrAdmin()"
+                      [canUpdateAvailability]="true"
                       [isCardClickable]="activeCategory() !== 'fleet'"
                       (reserveClick)="reserveVehicle(v)"
                       (bookNow)="bookVehicle($event)"
@@ -390,7 +390,7 @@
                     [vehicle]="v"
                     variant="stats"
                     [showReserveBtn]="activeCategory() === 'fleet'"
-                    [canUpdateAvailability]="isManagerOrAdmin()"
+                    [canUpdateAvailability]="true"
                     [isCardClickable]="activeCategory() !== 'fleet'"
                     (reserveClick)="reserveVehicle(v)"
                     (bookNow)="bookVehicle($event)"
@@ -419,7 +419,7 @@
                     [vehicle]="v"
                     variant="stats"
                     [showReserveBtn]="activeCategory() === 'fleet'"
-                    [canUpdateAvailability]="isManagerOrAdmin()"
+                    [canUpdateAvailability]="true"
                     [isCardClickable]="activeCategory() !== 'fleet'"
                     (reserveClick)="reserveVehicle(v)"
                     (bookNow)="bookVehicle($event)"
@@ -892,8 +892,8 @@
   </div>
 }
 
-<!-- SYSTEM AUDIT & ACTIVITY STREAM (ADMIN ONLY) -->
-@if (isAdmin()) {
+<!-- SYSTEM AUDIT & ACTIVITY STREAM (ADMIN & MANAGER ONLY) -->
+@if (isManagerOrAdmin()) {
   <div class="mt-8 border border-border rounded-2xl bg-card p-5 shadow-xs">
     <div class="flex items-center justify-between pb-3 border-b border-border mb-4 flex-wrap gap-2">
       <div class="flex items-center gap-2.5">

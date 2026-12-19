@@ -10,6 +10,10 @@
         <span hlmBadge variant="outline" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border-primary/30 text-primary bg-primary/10">
           All Records (Admin View)
         </span>
+      } @else if (isManagerOrAdmin()) {
+        <span hlmBadge variant="outline" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border-primary/30 text-primary bg-primary/10">
+          All Records (Manager View)
+        </span>
       } @else {
         <span hlmBadge variant="outline" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border-amber-500/30 text-amber-500 bg-amber-500/10" title="Showing only bookings you created or ended">
           My Bookings & Settlements (Staff View)

@@ -97,11 +97,6 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
       return;
     }
 
-    if (!this.rrApi.isManagerOrAdmin()) {
-      toast.error('Permission denied: Only Managers and Admins can update vehicle availability');
-      return;
-    }
-
     const v = this.vehicle();
     if (!v?.regNo) {
       toast.error('Invalid vehicle record');
