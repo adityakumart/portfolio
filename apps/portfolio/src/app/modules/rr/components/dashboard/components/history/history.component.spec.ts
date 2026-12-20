@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   MOCK_EMPLOYEE_USER,
+  MOCK_MANAGER_USER,
   MOCK_ADMIN_USER,
 } from '../../../../rr-test.helper';
 
@@ -37,6 +38,17 @@ test.describe('RR Module - Rental History Logs Component', () => {
       await page.waitForLoadState('domcontentloaded');
 
       await expect(page.getByText('All Records (Admin View)')).toBeVisible();
+    });
+  });
+
+  test.describe('Manager View', () => {
+    test('should render manager badge for complete historical fleet archive', async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await injectRRSession(page, { user: MOCK_MANAGER_USER });
+      await page.goto('/user/rr/history');
+      await page.waitForLoadState('domcontentloaded');
+
+      await expect(page.getByText('All Records (Manager View)')).toBeVisible();
     });
   });
 });

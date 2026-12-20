@@ -4,6 +4,7 @@ import {
   clearRRSession,
   injectRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
 } from '../../rr-test.helper';
 
@@ -87,13 +88,37 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       // Standard links visible to employee
       await expect(sidebar.getByText('Overview')).toBeVisible();
       await expect(sidebar.getByText('Active Rentals')).toBeVisible();
+      await expect(sidebar.getByText('Advance Booking')).toBeVisible();
       await expect(sidebar.getByText('Vehicles Inventory')).toBeVisible();
       await expect(sidebar.getByText('Regular Customers')).toBeVisible();
+      await expect(sidebar.getByText('KYC Verification')).toBeVisible();
+      await expect(sidebar.getByText('Administration')).toBeVisible();
       await expect(sidebar.getByText('Historical Logs')).toBeVisible();
 
-      // Admin-only links NOT visible to employee
+      // Restricted links NOT visible to employee
+      await expect(sidebar.getByText('Feedback Desk')).not.toBeVisible();
       await expect(sidebar.getByText('Staff Registry')).not.toBeVisible();
       await expect(sidebar.getByText('Audit Logs')).not.toBeVisible();
+      await expect(sidebar.getByText('Announcements & Ticker')).not.toBeVisible();
+      await expect(sidebar.getByText('Homepage CMS')).not.toBeVisible();
+      await expect(sidebar.getByText('WhatsApp & Templates')).not.toBeVisible();
+    });
+
+    test('should redirect employee away from manager and admin restricted routes', async ({ page }) => {
+      test.setTimeout(90000);
+      for (const restrictedPath of [
+        '/user/rr/feedback',
+        '/user/rr/employee/list',
+        '/user/rr/activity-logs',
+        '/user/rr/announcements',
+        '/user/rr/home-content',
+        '/user/rr/feedback/manage',
+        '/user/rr/whatsapp-templates',
+      ]) {
+        await page.goto(restrictedPath, { waitUntil: 'domcontentloaded' });
+        await page.waitForURL(/.*\/user\/rr\/dashboard/, { timeout: 15000 });
+        await expect(page).toHaveURL(/.*\/user\/rr\/dashboard/);
+      }
     });
 
     test('should toggle sidebar collapse and expand states', async ({ page }) => {
@@ -155,6 +180,8 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       await expect(sidebar.getByText('Announcements & Ticker')).toBeVisible();
       await expect(sidebar.getByText('Homepage CMS')).toBeVisible();
       await expect(sidebar.getByText('Historical Logs')).toBeVisible();
+      await expect(sidebar.getByText('WhatsApp & Templates')).toBeVisible();
+      await expect(sidebar.getByText('Feedback Desk')).toHaveCount(2);
     });
 
     test('should toggle Administration submenu collapse and expand states', async ({ page }) => {
@@ -194,6 +221,62 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       await auditLink.click();
       await page.waitForURL(/.*\/user\/rr\/activity-logs/);
       await expect(page).toHaveURL(/.*\/user\/rr\/activity-logs/);
+    });
+  });
+
+  test.describe('Authenticated Operations Manager Experience', () => {
+    test.beforeEach(async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await injectRRSession(page, { user: MOCK_MANAGER_USER });
+      await page.goto('/user/rr/dashboard');
+      await page.waitForLoadState('domcontentloaded');
+    });
+
+    test('should display manager-allowed navigation items and hide admin-only administration items', async ({ page }) => {
+      const sidebar = page.locator('aside.sidebar');
+      if (await sidebar.evaluate(el => el.classList.contains('collapsed'))) {
+        await page.locator('.sidebar-toggle-btn').click();
+      }
+
+      await expect(sidebar.getByText('Overview')).toBeVisible();
+      await expect(sidebar.getByText('Active Rentals')).toBeVisible();
+      await expect(sidebar.getByText('Advance Booking')).toBeVisible();
+      await expect(sidebar.getByText('Vehicles Inventory')).toBeVisible();
+      await expect(sidebar.getByText('Regular Customers')).toBeVisible();
+      await expect(sidebar.getByText('KYC Verification')).toBeVisible();
+      await expect(sidebar.getByText('Feedback Desk')).toHaveCount(1);
+      await expect(sidebar.getByText('Administration')).toBeVisible();
+      await expect(sidebar.getByText('Staff Registry')).toBeVisible();
+      await expect(sidebar.getByText('Audit Logs')).toBeVisible();
+      await expect(sidebar.getByText('Historical Logs')).toBeVisible();
+
+      // Admin-only items must NOT be visible to manager
+      await expect(sidebar.getByText('Announcements & Ticker')).not.toBeVisible();
+      await expect(sidebar.getByText('Homepage CMS')).not.toBeVisible();
+      await expect(sidebar.getByText('WhatsApp & Templates')).not.toBeVisible();
+    });
+
+    test('should allow manager routes and redirect admin-only routes to dashboard', async ({ page }) => {
+      test.setTimeout(90000);
+      await page.goto('/user/rr/employee/list', { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveURL(/.*\/user\/rr\/employee\/list/);
+
+      await page.goto('/user/rr/activity-logs', { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveURL(/.*\/user\/rr\/activity-logs/);
+
+      await page.goto('/user/rr/feedback', { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveURL(/.*\/user\/rr\/feedback/);
+
+      for (const adminOnlyPath of [
+        '/user/rr/announcements',
+        '/user/rr/home-content',
+        '/user/rr/feedback/manage',
+        '/user/rr/whatsapp-templates',
+      ]) {
+        await page.goto(adminOnlyPath, { waitUntil: 'domcontentloaded' });
+        await page.waitForURL(/.*\/user\/rr\/dashboard/, { timeout: 15000 });
+        await expect(page).toHaveURL(/.*\/user\/rr\/dashboard/);
+      }
     });
   });
 

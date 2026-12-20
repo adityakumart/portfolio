@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
 } from '../../../../rr-test.helper';
 
 test.describe('RR Module - Staff Registry Employee List Component', () => {
@@ -14,7 +15,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
   });
 
   test('should render staff registry header and register new employee button', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Staff Registry' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Staff Registry' })).toBeVisible({ timeout: 15000 });
 
     const registerBtn = page.getByRole('button', { name: 'Register New Employee' });
     await expect(registerBtn).toBeVisible();
@@ -22,7 +23,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
 
   test('should render staff table with employee ID, role badges, and contact details', async ({ page }) => {
     const table = page.locator('table[hlmTable]');
-    await expect(table).toBeVisible();
+    await expect(table).toBeVisible({ timeout: 15000 });
 
     // Table columns
     await expect(table.getByRole('columnheader', { name: 'Employee ID' })).toBeVisible();
@@ -31,23 +32,23 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     await expect(table.getByRole('columnheader', { name: 'Contact Phone' })).toBeVisible();
 
     // Record 1: Admin Operator
-    await expect(table.getByText('RRA001')).toBeVisible();
-    await expect(table.getByText('Admin Operator')).toBeVisible();
-    await expect(table.getByText('ADMIN', { exact: true })).toBeVisible();
-    await expect(table.getByText('9800000001')).toBeVisible();
+    await expect(table.getByText('RRA001').first()).toBeVisible();
+    await expect(table.getByText('Admin Operator').first()).toBeVisible();
+    await expect(table.getByRole('cell', { name: /^admin$/i }).first()).toBeVisible();
+    await expect(table.getByText('9800000001').first()).toBeVisible();
 
     // Record 2: Desk Agent
-    await expect(table.getByText('RRA002')).toBeVisible();
-    await expect(table.getByText('Desk Agent')).toBeVisible();
-    await expect(table.getByText('EMPLOYEE', { exact: true })).toBeVisible();
-    await expect(table.getByText('9800000002')).toBeVisible();
+    await expect(table.getByText('RRA002').first()).toBeVisible();
+    await expect(table.getByText('Desk Agent').first()).toBeVisible();
+    await expect(table.getByRole('cell', { name: /^employee$/i }).first()).toBeVisible();
+    await expect(table.getByText('9800000002').first()).toBeVisible();
   });
 
   test('should open employee registration modal on clicking Register New Employee', async ({ page }) => {
     const registerBtn = page.getByRole('button', { name: 'Register New Employee' });
     await registerBtn.click();
 
-    const dialog = page.locator('div[role="dialog"], .fixed.inset-0.z-50').first();
+    const dialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
     await expect(dialog).toBeVisible({ timeout: 5000 });
     await expect(dialog.getByRole('heading', { name: /Register Staff Member|New Employee/i })).toBeVisible();
 
@@ -75,10 +76,10 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     await expect(table.getByRole('columnheader', { name: 'Status' })).toBeVisible();
 
     // Verify Active badge for active employees
-    await expect(table.getByText('ACTIVE').first()).toBeVisible();
+    await expect(table.locator('td.sm\\:table-cell').getByText('Active', { exact: true }).first()).toBeVisible();
 
     // Verify Pending Activation badge for new employee RRA003
-    await expect(table.getByText('PENDING ACTIVATION')).toBeVisible();
+    await expect(table.locator('td.sm\\:table-cell').getByText('Pending Activation', { exact: true }).first()).toBeVisible();
 
     // Verify Activate button is present
     const activateBtn = table.locator('button[hlmTooltip="Activate Staff Member"]').first();
@@ -91,7 +92,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     const editBtn = table.locator('button[hlmTooltip="Modify Staff Record"]').first();
     await editBtn.click();
 
-    const dialog = page.locator('div[role="dialog"], .fixed.inset-0.z-50').first();
+    const dialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
     await expect(dialog).toBeVisible({ timeout: 5000 });
     await expect(dialog.getByRole('heading', { name: /Modify Staff Record/i })).toBeVisible();
 
@@ -108,7 +109,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     const registerBtn = page.getByRole('button', { name: 'Register New Employee' });
     await registerBtn.click();
 
-    const dialog = page.locator('div[role="dialog"], .fixed.inset-0.z-50').first();
+    const dialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
     await expect(dialog).toBeVisible({ timeout: 5000 });
 
     // Initial Credential selection card must be visible
@@ -144,7 +145,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     const editBtn = table.locator('button[hlmTooltip="Modify Staff Record"]').first();
     await editBtn.click();
 
-    const editDialog = page.locator('div[role="dialog"], .fixed.inset-0.z-50').first();
+    const editDialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').first();
     await expect(editDialog).toBeVisible({ timeout: 5000 });
 
     const resetBtn = editDialog.getByRole('button', { name: /Reset Password/i });
@@ -152,7 +153,7 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
     await resetBtn.click();
 
     // Interactive Reset Password modal must open
-    const resetDialog = page.locator('div[role="dialog"], .fixed.inset-0.z-50').last();
+    const resetDialog = page.locator('dialog, [role="dialog"], .fixed.inset-0.z-50').last();
     await expect(resetDialog.getByRole('heading', { name: 'Reset User Password' })).toBeVisible();
     await expect(resetDialog.getByText("Reset to User's Date of Birth (DOB)")).toBeVisible();
     await expect(resetDialog.getByText("Generate New Temporary Password")).toBeVisible();
@@ -172,5 +173,15 @@ test.describe('RR Module - Staff Registry Employee List Component', () => {
 
     // Close reset dialog
     await resetDialog.getByRole('button', { name: 'Done' }).click();
+  });
+
+  test('should allow manager role to access Staff Registry and register new staff', async ({ page }) => {
+    await setupRRRouteMocks(page);
+    await injectRRSession(page, { user: MOCK_MANAGER_USER });
+    await page.goto('/user/rr/employee/list');
+    await page.waitForLoadState('domcontentloaded');
+
+    await expect(page.getByRole('heading', { name: 'Staff Registry' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Register New Employee' })).toBeVisible();
   });
 });

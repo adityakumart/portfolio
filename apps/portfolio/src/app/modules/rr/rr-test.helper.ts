@@ -437,7 +437,7 @@ export const MOCK_EMPLOYEES: IEmployee[] = [
 ];
 
 export const MOCK_LOGS: ILogsResponse = {
-  total: 4,
+  total: 5,
   page: 1,
   limit: 10,
   totalPages: 1,
@@ -481,6 +481,16 @@ export const MOCK_LOGS: ILogsResponse = {
       time: '2026-10-01T05:45:00.000Z',
       timestamp: '2026-10-01T05:45:00.000Z',
       details: 'Created rental booking for Innova Crysta (AP-05-BB-5678)',
+    },
+    {
+      _id: 'log-5',
+      action: 'updated vehicle',
+      performedBy: 'Fleet Manager (RRA003)',
+      role: 'manager',
+      user: 'Fleet Manager (RRA003)',
+      time: '2026-10-01T08:15:00.000Z',
+      timestamp: '2026-10-01T08:15:00.000Z',
+      details: 'Updated availability schedule for Scorpio N',
     },
   ],
 };
@@ -928,6 +938,31 @@ export async function setupRRRouteMocks(
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ message: 'Deleted' }),
+      });
+    }
+  });
+
+  // Feedback endpoints
+  await page.route('**/api/rr/feedback*', async (route) => {
+    const url = route.request().url();
+    const method = route.request().method();
+    if (url.includes('/stats')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ total: 0, open: 0, inProgress: 0, onHold: 0, completed: 0, closed: 0 }),
+      });
+    } else if (method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([]),
+      });
+    } else {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
       });
     }
   });

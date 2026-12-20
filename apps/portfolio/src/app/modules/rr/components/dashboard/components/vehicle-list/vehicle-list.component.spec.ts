@@ -3,6 +3,7 @@ import {
   setupRRRouteMocks,
   injectRRSession,
   MOCK_ADMIN_USER,
+  MOCK_MANAGER_USER,
   MOCK_EMPLOYEE_USER,
 } from '../../../../rr-test.helper';
 
@@ -166,6 +167,31 @@ test.describe('RR Module - Vehicle Inventory Fleet Registry Component', () => {
 
       // Close modal
       const closeBtn = dialog.locator('button[aria-label="Close dialog"]').first();
+      await closeBtn.click();
+    });
+  });
+
+  test.describe('Manager Registration & Fleet CRUD Privileges', () => {
+    test.beforeEach(async ({ page }) => {
+      await setupRRRouteMocks(page);
+      await injectRRSession(page, { user: MOCK_MANAGER_USER });
+      await page.goto('/user/rr/vehicle/list');
+      await page.waitForLoadState('domcontentloaded');
+    });
+
+    test('should allow manager to see Register New Vehicle button and Modify/Delete controls', async ({ page }) => {
+      const addBtn = page.getByRole('button', { name: 'Register New Vehicle' });
+      await expect(addBtn).toBeVisible();
+
+      const dzireCard = page.locator('app-rr-vehicle-card', { hasText: 'Swift Dzire' }).first();
+      await dzireCard.click();
+
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog).toBeVisible({ timeout: 5000 });
+      await expect(dialog.getByRole('button', { name: /Modify/i })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: /Delete/i })).toBeVisible();
+
+      const closeBtn = dialog.locator('button[aria-label="Close dialog"], button:has-text("Close")').first();
       await closeBtn.click();
     });
   });

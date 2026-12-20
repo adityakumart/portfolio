@@ -227,4 +227,60 @@ describe('RRBookingService - Role-based backdated booking enforcement', () => {
       expect(mockBookingsCol.updateOne).toHaveBeenCalledTimes(2);
     });
   });
+
+  describe('getBookings - role-based historical log scoping', () => {
+    let findMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      const toArrayMock = vi.fn().mockResolvedValue([]);
+      const limitMock = vi.fn().mockReturnValue({ toArray: toArrayMock });
+      const skipMock = vi.fn().mockReturnValue({ limit: limitMock });
+      const sortMock = vi.fn().mockReturnValue({ skip: skipMock, limit: limitMock });
+      findMock = vi.fn().mockReturnValue({ toArray: toArrayMock, sort: sortMock });
+      mockBookingsCol.find = findMock;
+      mockBookingsCol.countDocuments.mockResolvedValue(0);
+    });
+
+    it('returns unscoped historical bookings for admin and manager roles', async () => {
+      await RRBookingService.getBookings(
+        { status: 'completed,cancelled', page: 1, limit: 10 },
+        'RRA001',
+        'admin',
+      );
+      const adminQuery = findMock.mock.calls.at(-1)?.[0];
+      expect(JSON.stringify(adminQuery)).not.toContain('bookedBy');
+      expect(JSON.stringify(adminQuery)).not.toContain('endedBy');
+
+      await RRBookingService.getBookings(
+        { status: 'completed,cancelled', page: 1, limit: 10 },
+        'RRA003',
+        'manager',
+      );
+      const managerQuery = findMock.mock.calls.at(-1)?.[0];
+      expect(JSON.stringify(managerQuery)).not.toContain('bookedBy');
+      expect(JSON.stringify(managerQuery)).not.toContain('endedBy');
+    });
+
+    it('restricts historical bookings for employee to bookedBy or endedBy current user', async () => {
+      await RRBookingService.getBookings(
+        { status: 'completed,cancelled', page: 1, limit: 10 },
+        'RRA002',
+        'employee',
+      );
+      const employeeQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
+      expect(employeeQuery.$and).toContainEqual({
+        $or: [{ bookedBy: 'RRA002' }, { endedBy: 'RRA002' }],
+      });
+
+      await RRBookingService.getBookings(
+        { history: 'true', page: 1, limit: 10 },
+        'RRA002',
+        'employee',
+      );
+      const employeeHistoryFlagQuery = findMock.mock.calls.at(-1)?.[0] as { $and?: unknown[] };
+      expect(employeeHistoryFlagQuery.$and).toContainEqual({
+        $or: [{ bookedBy: 'RRA002' }, { endedBy: 'RRA002' }],
+      });
+    });
+  });
 });
