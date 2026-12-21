@@ -7,6 +7,12 @@ import { throttleTime } from 'rxjs/operators';
 import { AES, enc } from 'crypto-js';
 import { environment } from '../../../../environments/environment';
 import {
+  RR_ROUTE_PREFIX,
+  buildRRRoute,
+  matchesRRRoute,
+  normalizeRRRoutePrefix,
+} from '../rr-route.token';
+import {
   maskToken,
   createStorageEnvelope,
   verifyStorageEnvelope,
@@ -144,6 +150,7 @@ export class RRApiService {
   private router = inject(Router);
   private ngZone = inject(NgZone);
   private platformId = inject(PLATFORM_ID);
+  readonly routePrefix = normalizeRRRoutePrefix(inject(RR_ROUTE_PREFIX));
   private readonly baseUrl = `${environment.APIURL}/rr`;
   private readonly ENCRYPTION_KEY = 'portfolio_rr_secure_session_v1';
   private readonly STORAGE_KEY_USER = '_rr_state_u';
@@ -164,6 +171,14 @@ export class RRApiService {
 
   get isInternalStorageWrite(): boolean {
     return this.internalStorageWriteDepth > 0;
+  }
+
+  rrRoute(subPath = ''): string {
+    return buildRRRoute(this.routePrefix, subPath);
+  }
+
+  matchesRoute(subPath: string, currentUrl = this.router.url): boolean {
+    return matchesRRRoute(this.routePrefix, currentUrl, subPath);
   }
 
   private withInternalStorageWrite<T>(action: () => T): T {
@@ -644,8 +659,17 @@ export class RRApiService {
           if (!event.newValue) {
             this.clearSession();
             const currentUrl = this.router.url;
-            if (currentUrl.includes('/user/rr') && !currentUrl.includes('/user/rr/login')) {
-              this.router.navigate(['/user/rr/login']);
+            const cleanUrl = currentUrl.split('?')[0].split('#')[0];
+            const isInRRModule = this.routePrefix
+              ? cleanUrl === this.routePrefix || cleanUrl.startsWith(`${this.routePrefix}/`)
+              : true;
+            const isPublicRRPage =
+              cleanUrl === (this.routePrefix || '/') ||
+              this.matchesRoute('home', cleanUrl) ||
+              this.matchesRoute('login', cleanUrl) ||
+              this.matchesRoute('invoice', cleanUrl);
+            if (isInRRModule && !isPublicRRPage) {
+              this.router.navigate([this.rrRoute('login')]);
             }
           } else {
             this.refreshPermissions();
@@ -710,26 +734,26 @@ export class RRApiService {
   private validateCurrentRouteAccess(user: IRRUser): void {
     const currentUrl = this.router.url;
     const isAdminOnlyRoute =
-      currentUrl.includes('/user/rr/announcements') ||
-      currentUrl.includes('/user/rr/home-content') ||
-      currentUrl.includes('/user/rr/feedback/manage') ||
-      currentUrl.includes('/user/rr/whatsapp-templates');
+      this.matchesRoute('announcements', currentUrl) ||
+      this.matchesRoute('home-content', currentUrl) ||
+      this.matchesRoute('feedback/manage', currentUrl) ||
+      this.matchesRoute('whatsapp-templates', currentUrl);
     const isManagerOrAdminRoute =
-      currentUrl.includes('/user/rr/employee/list') ||
-      currentUrl.includes('/user/rr/dashboard/employees') ||
-      currentUrl.includes('/user/rr/activity-logs') ||
-      currentUrl.includes('/user/rr/reports') ||
-      (currentUrl.includes('/user/rr/feedback') && !currentUrl.includes('/user/rr/feedback/manage'));
+      this.matchesRoute('employee/list', currentUrl) ||
+      this.matchesRoute('dashboard/employees', currentUrl) ||
+      this.matchesRoute('activity-logs', currentUrl) ||
+      this.matchesRoute('reports', currentUrl) ||
+      (this.matchesRoute('feedback', currentUrl) && !this.matchesRoute('feedback/manage', currentUrl));
 
     if (isAdminOnlyRoute && user.role !== 'admin') {
       console.warn('[Security] Admin access revoked for current route. Redirecting to desk dashboard.');
-      this.router.navigate(['/user/rr/dashboard']);
+      this.router.navigate([this.rrRoute('dashboard')]);
       return;
     }
 
     if (isManagerOrAdminRoute && user.role !== 'admin' && user.role !== 'manager') {
       console.warn('[Security] Manager/Admin access revoked for current route. Redirecting to desk dashboard.');
-      this.router.navigate(['/user/rr/dashboard']);
+      this.router.navigate([this.rrRoute('dashboard')]);
     }
   }
 
@@ -875,7 +899,7 @@ export class RRApiService {
       console.warn('Logout notification error:', e);
     } finally {
       this.clearSession();
-      this.router.navigate(['/user/rr/login']);
+      this.router.navigate([this.rrRoute('login')]);
     }
   }
 

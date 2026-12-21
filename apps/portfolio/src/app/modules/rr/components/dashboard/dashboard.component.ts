@@ -142,16 +142,20 @@ export class RRDashboardComponent implements OnInit {
   isAdminRouteActive = computed(() => {
     const url = this.currentUrl();
     return (
-      url.includes('/user/rr/employee') ||
-      url.includes('/user/rr/activity-logs') ||
-      url.includes('/user/rr/announcements') ||
-      url.includes('/user/rr/home-content') ||
-      url.includes('/user/rr/history') ||
-      url.includes('/user/rr/feedback/manage') ||
-      url.includes('/user/rr/whatsapp-templates') ||
-      url.includes('/user/rr/reports')
+      this.rrApi.matchesRoute('employee', url) ||
+      this.rrApi.matchesRoute('activity-logs', url) ||
+      this.rrApi.matchesRoute('announcements', url) ||
+      this.rrApi.matchesRoute('home-content', url) ||
+      this.rrApi.matchesRoute('history', url) ||
+      this.rrApi.matchesRoute('feedback/manage', url) ||
+      this.rrApi.matchesRoute('whatsapp-templates', url) ||
+      this.rrApi.matchesRoute('reports', url)
     );
   });
+
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
 
   // Profile password form state
   showProfileChangePassword = signal<boolean>(false);
@@ -213,7 +217,7 @@ export class RRDashboardComponent implements OnInit {
 
   ngOnInit() {
     if (!this.rrApi.currentUser()) {
-      this.router.navigate(['/user/rr/login']);
+      this.router.navigate([this.rrRoute('login')]);
     }
 
     this.currentUrl.set(this.router.url);

@@ -4,6 +4,7 @@ import { CanActivateFn, Router, RouterModule, Routes } from '@angular/router';
 import { RRRole } from '@portfolio/shared-types';
 import { toast } from '@spartan-ng/hel/sonner';
 import { RRApiService } from './services/rr-api.service';
+import { RR_ROUTE_PREFIX, buildRRRoute } from './rr-route.token';
 import { RRHomepageComponent } from './components/homepage/homepage.component';
 import { RRLoginComponent } from './components/login/rr-login.component';
 import { RRDashboardComponent } from './components/dashboard/dashboard.component';
@@ -32,17 +33,18 @@ function rrRoleGuard(allowedRoles: RRRole[]): CanActivateFn {
     }
     const rrApi = inject(RRApiService);
     const router = inject(Router);
+    const routePrefix = inject(RR_ROUTE_PREFIX);
     const user = rrApi.currentUser();
 
     if (!user) {
-      return router.createUrlTree(['/user/rr/login']);
+      return router.createUrlTree([buildRRRoute(routePrefix, 'login')]);
     }
 
     if (!allowedRoles.includes(user.role)) {
       toast.error('Access Denied', {
         description: 'You do not have permission to access this section.',
       });
-      return router.createUrlTree(['/user/rr/dashboard']);
+      return router.createUrlTree([buildRRRoute(routePrefix, 'dashboard')]);
     }
 
     return true;

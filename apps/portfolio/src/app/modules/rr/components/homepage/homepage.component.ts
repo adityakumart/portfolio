@@ -135,6 +135,10 @@ export class RRHomepageComponent implements OnInit, OnDestroy {
     this.themeService.toggleTheme();
   }
 
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
+
   toggleDarkPalette(): void {
     this.themeService.toggleDarkPalette();
   }
@@ -475,7 +479,7 @@ export class RRHomepageComponent implements OnInit, OnDestroy {
 
   onBookNow(v: IPublicVehicle) {
     if (this.currentUser()) {
-      this.router.navigate(['/user/rr/booking/list']);
+      this.router.navigate([this.rrRoute('booking/list')]);
     } else {
       this.openVehicleModal(v);
     }

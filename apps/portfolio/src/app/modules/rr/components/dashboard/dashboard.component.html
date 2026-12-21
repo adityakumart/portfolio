@@ -14,7 +14,7 @@
         <ng-icon [name]="mobileSidebarOpen() ? 'lucideX' : 'lucideMenu'" class="text-lg"></ng-icon>
       </button>
 
-      <div class="header-brand" routerLink="/user/rr/home" (click)="closeMobileSidebar()">
+      <div class="header-brand" [routerLink]="[rrRoute('home')]" (click)="closeMobileSidebar()">
         <ng-icon class="brand-icon" name="lucideCar"></ng-icon>
         <h2 class="app-title">RoadReady</h2>
       </div>
@@ -67,7 +67,7 @@
             <button
               hlmDropdownMenuItem
               class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg hover:bg-muted w-full text-left"
-              [routerLink]="['/user/rr/reports']"
+              [routerLink]="[rrRoute('reports')]"
             >
               <ng-icon
                 name="lucideFileBarChart"
@@ -80,7 +80,7 @@
             <button
               hlmDropdownMenuItem
               class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer rounded-lg hover:bg-muted w-full text-left"
-              [routerLink]="['/user/rr/activity-logs']"
+              [routerLink]="[rrRoute('activity-logs')]"
             >
               <ng-icon
                 name="lucideHistory"
@@ -159,7 +159,7 @@
           <ul class="menu">
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/dashboard']"
+              [routerLink]="[rrRoute('dashboard')]"
               routerLinkActive="active-menu"
               [routerLinkActiveOptions]="{ exact: true }"
               [hlmTooltip]="'Overview'"
@@ -175,7 +175,7 @@
             </li>
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/booking/list']"
+              [routerLink]="[rrRoute('booking/list')]"
               routerLinkActive="active-menu"
               [hlmTooltip]="'Active Rentals'"
               [tooltipDisabled]="!isSidebarCollapsed()"
@@ -190,7 +190,7 @@
             </li>
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/booking/advance']"
+              [routerLink]="[rrRoute('booking/advance')]"
               routerLinkActive="active-menu"
               [hlmTooltip]="'Advance Booking'"
               [tooltipDisabled]="!isSidebarCollapsed()"
@@ -205,7 +205,7 @@
             </li>
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/vehicle/list']"
+              [routerLink]="[rrRoute('vehicle/list')]"
               routerLinkActive="active-menu"
               [hlmTooltip]="'Vehicles Inventory'"
               [tooltipDisabled]="!isSidebarCollapsed()"
@@ -220,7 +220,7 @@
             </li>
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/customer/list']"
+              [routerLink]="[rrRoute('customer/list')]"
               routerLinkActive="active-menu"
               [hlmTooltip]="'Regular Customers'"
               [tooltipDisabled]="!isSidebarCollapsed()"
@@ -235,7 +235,7 @@
             </li>
             <li
               class="menu-item"
-              [routerLink]="['/user/rr/kyc-verification']"
+              [routerLink]="[rrRoute('kyc-verification')]"
               routerLinkActive="active-menu"
               [hlmTooltip]="'KYC Verification'"
               [tooltipDisabled]="!isSidebarCollapsed()"
@@ -251,7 +251,7 @@
             @if (isManagerOrAdmin()) {
               <li
                 class="menu-item"
-                [routerLink]="['/user/rr/feedback']"
+                [routerLink]="[rrRoute('feedback')]"
                 routerLinkActive="active-menu"
                 [hlmTooltip]="'Feedback Desk'"
                 [tooltipDisabled]="!isSidebarCollapsed()"
@@ -270,7 +270,7 @@
             @if (isManagerOrAdmin()) {
               <li
                 class="menu-item"
-                [routerLink]="['/user/rr/reports']"
+                [routerLink]="[rrRoute('reports')]"
                 routerLinkActive="active-menu"
                 [hlmTooltip]="'Status Reports'"
                 [tooltipDisabled]="!isSidebarCollapsed()"
@@ -313,7 +313,7 @@
                 @if (isManagerOrAdmin()) {
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/employee/list']"
+                    [routerLink]="[rrRoute('employee/list')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'Staff Registry'"
                     [tooltipDisabled]="!isSidebarCollapsed()"
@@ -328,7 +328,7 @@
                   </li>
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/activity-logs']"
+                    [routerLink]="[rrRoute('activity-logs')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'Audit Logs'"
                     [tooltipDisabled]="!isSidebarCollapsed()"
@@ -345,7 +345,7 @@
                 @if (isAdmin()) {
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/announcements']"
+                    [routerLink]="[rrRoute('announcements')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'Announcements & Ticker'"
                     [tooltipDisabled]="!isSidebarCollapsed()"
@@ -360,7 +360,7 @@
                   </li>
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/home-content']"
+                    [routerLink]="[rrRoute('home-content')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'Homepage CMS & Banners'"
                     [tooltipDisabled]="!isSidebarCollapsed()"
@@ -376,7 +376,7 @@
                 }
                 <li
                   class="menu-item submenu-item"
-                  [routerLink]="['/user/rr/history']"
+                  [routerLink]="[rrRoute('history')]"
                   routerLinkActive="active-menu"
                   [hlmTooltip]="'Historical Logs'"
                   [tooltipDisabled]="!isSidebarCollapsed()"
@@ -392,7 +392,7 @@
                 @if (isAdmin()) {
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/feedback/manage']"
+                    [routerLink]="[rrRoute('feedback/manage')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'Feedback Management'"
                     [tooltipDisabled]="!isSidebarCollapsed()"
@@ -407,7 +407,7 @@
                   </li>
                   <li
                     class="menu-item submenu-item"
-                    [routerLink]="['/user/rr/whatsapp-templates']"
+                    [routerLink]="[rrRoute('whatsapp-templates')]"
                     routerLinkActive="active-menu"
                     [hlmTooltip]="'WhatsApp & Notifications'"
                     [tooltipDisabled]="!isSidebarCollapsed()"

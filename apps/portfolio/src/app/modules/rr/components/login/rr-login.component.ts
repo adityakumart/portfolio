@@ -98,11 +98,15 @@ export class RRLoginComponent implements OnInit {
     this.showEmployeePassword.update((v) => !v);
   }
 
+  rrRoute(subPath = ''): string {
+    return this.rrApi.rrRoute(subPath);
+  }
+
   constructor() {
     effect(() => {
       const user = this.rrApi.currentUser();
       if (user) {
-        this.router.navigate(['/user/rr/dashboard']);
+        this.router.navigate([this.rrRoute('dashboard')]);
       }
     });
   }
@@ -140,7 +144,7 @@ export class RRLoginComponent implements OnInit {
       this.success.set('Login successful! Redirecting...');
       toast.success('Login successful! Redirecting to fleet console...');
       setTimeout(() => {
-        this.router.navigate(['/user/rr/dashboard']);
+        this.router.navigate([this.rrRoute('dashboard')]);
       }, 1000);
     } catch (err: unknown) {
       console.error('Employee login error:', err);
@@ -168,7 +172,7 @@ export class RRLoginComponent implements OnInit {
       this.success.set('Admin login successful! Redirecting...');
       toast.success('Admin login successful! Redirecting to fleet console...');
       setTimeout(() => {
-        this.router.navigate(['/user/rr/dashboard']);
+        this.router.navigate([this.rrRoute('dashboard')]);
       }, 1000);
     } catch (err: unknown) {
       console.error('Admin login error:', err);

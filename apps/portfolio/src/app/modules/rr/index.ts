@@ -1,5 +1,6 @@
 export * from './rr.module';
 export * from './rr-routing.module';
+export * from './rr-route.token';
 export * from './services/rr-api.service';
 export * from './services/rr-customer-api.service';
 export * from './services/rr-public-api.service';

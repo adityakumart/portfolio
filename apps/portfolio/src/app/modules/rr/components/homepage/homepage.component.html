@@ -28,12 +28,12 @@
       <a href="#about" (click)="scrollToSection('#about', $event)">About</a>
       <a href="#contact" (click)="scrollToSection('#contact', $event)">Contact</a>
       @if (currentUser()) {
-        <a routerLink="/user/rr/dashboard" class="nav-login-btn">
+        <a [routerLink]="[rrRoute('dashboard')]" class="nav-login-btn">
           <span>Command Desk</span>
           <ng-icon name="lucideLayoutDashboard"></ng-icon>
         </a>
       } @else {
-        <a routerLink="/user/rr/login" class="nav-login-btn">
+        <a [routerLink]="[rrRoute('login')]" class="nav-login-btn">
           <span>Staff Login</span>
           <ng-icon name="lucideArrowRight"></ng-icon>
         </a>
@@ -91,14 +91,14 @@
     <a href="#contact" (click)="scrollToSection('#contact', $event); toggleMobileMenu()">Contact us</a>
     @if (currentUser()) {
       <a
-        routerLink="/user/rr/dashboard"
+        [routerLink]="[rrRoute('dashboard')]"
         (click)="toggleMobileMenu()"
         class="mobile-login-link"
         >Command Desk</a
       >
     } @else {
       <a
-        routerLink="/user/rr/login"
+        [routerLink]="[rrRoute('login')]"
         (click)="toggleMobileMenu()"
         class="mobile-login-link"
         >Staff Login</a

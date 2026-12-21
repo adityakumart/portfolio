@@ -261,7 +261,7 @@ export class RRStatusReportsComponent implements OnInit {
       toast.error('Access Denied', {
         description: 'Status Reports require Manager or Administrator privileges.',
       });
-      this.router.navigate(['/user/rr/dashboard']);
+      this.router.navigate([this.rrApi.rrRoute('dashboard')]);
       return;
     }
 

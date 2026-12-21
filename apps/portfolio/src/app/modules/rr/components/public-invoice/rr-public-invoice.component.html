@@ -12,7 +12,7 @@
     </div>
 
     <a
-      routerLink="/user/rr/home"
+      [routerLink]="[rrRoute('home')]"
       hlmBtn
       variant="ghost"
       size="sm"
@@ -53,7 +53,7 @@
         </div>
 
         <a
-          routerLink="/user/rr/home"
+          [routerLink]="[rrRoute('home')]"
           hlmBtn
           class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs px-6 py-2 rounded-xl shadow-lg"
         >
@@ -69,7 +69,7 @@
         <h2 class="text-xl font-black text-white mb-2">Invoice Retrieval Error</h2>
         <p class="text-sm text-slate-300 mb-6">{{ errorMessage() }}</p>
         <a
-          routerLink="/user/rr/home"
+          [routerLink]="[rrRoute('home')]"
           hlmBtn
           variant="outline"
           class="border-slate-700 text-slate-300 hover:text-white"
