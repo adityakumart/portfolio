@@ -824,6 +824,7 @@ export class RRApiService {
     const token = this.getToken();
     let headers = new HttpHeaders({
       'Content-Type': 'application/json',
+      'X-RR-Route-Prefix': this.routePrefix,
     });
     if (token) {
       headers = headers.set('Authorization', `Bearer ${token}`);

@@ -330,6 +330,7 @@ export class RRBookingService {
     userId = 'RRA001',
     userRole = 'employee',
     clientBaseUrl?: string,
+    routePrefix?: string,
   ): Promise<IBooking> {
     if (!bookingData || typeof bookingData !== 'object' || !bookingData.vehicleRegNo) {
       throw new Error('vehicleRegNo is required.');
@@ -488,6 +489,7 @@ export class RRBookingService {
             sentByName: staffName,
             sentByRole: staffRole,
             baseUrl: clientBaseUrl,
+            routePrefix,
           }).catch((waErr) =>
             console.error(
               `[WhatsApp] Failed to dispatch ${notificationType} for ${bookingId}:`,
@@ -730,6 +732,7 @@ export class RRBookingService {
     userId = 'RRA001',
     userRole = 'employee',
     clientBaseUrl?: string,
+    routePrefix?: string,
   ): Promise<IBooking> {
     const bookingCol = await RRDb.getBookingsCol();
     const vehCol = await RRDb.getVehiclesCol();
@@ -870,6 +873,7 @@ export class RRBookingService {
               sentByName: userRole || 'Staff',
               sentByRole: userRole || 'employee',
               baseUrl: clientBaseUrl,
+              routePrefix,
             }).catch((waErr) =>
               console.error(
                 `[WhatsApp] Failed to dispatch new_booking on reservation activation for ${bookingId}:`,
@@ -904,6 +908,7 @@ export class RRBookingService {
               sentBy: userId,
               sentByName: userRole || 'Staff',
               baseUrl: clientBaseUrl,
+              routePrefix,
             }).catch((waErr) =>
               console.error(
                 `[WhatsApp] Failed to dispatch end booking invoice for ${bookingId}:`,
