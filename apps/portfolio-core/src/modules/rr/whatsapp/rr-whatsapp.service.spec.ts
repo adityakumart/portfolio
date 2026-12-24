@@ -94,6 +94,26 @@ describe('RR WhatsApp Template Interpolator & Service', () => {
     expect(validResult.valid).toBe(true);
     expect(validResult.bookingId).toBe('RRB-1001');
 
+    const standaloneToken = RRWhatsAppService.generate24HrInvoiceToken(
+      'RRB-1001',
+      '9876543210',
+      'https://royal-rentals.vercel.app',
+      '',
+    );
+    expect(standaloneToken.fullUrl).toMatch(
+      /^https:\/\/royal-rentals\.vercel\.app\/invoice\/.+/,
+    );
+
+    const sanitizedFallbackToken = RRWhatsAppService.generate24HrInvoiceToken(
+      'RRB-1001',
+      '9876543210',
+      'https://fleet.example.com',
+      'https://evil.example.com',
+    );
+    expect(sanitizedFallbackToken.fullUrl).toMatch(
+      /^https:\/\/fleet\.example\.com\/user\/rr\/invoice\/.+/,
+    );
+
     const expiredToken = jwt.sign(
       {
         bookingId: 'RRB-1001',
