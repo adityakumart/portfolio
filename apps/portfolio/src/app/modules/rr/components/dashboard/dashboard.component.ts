@@ -35,7 +35,11 @@ import {
   lucideMessageSquareCheck,
   lucideMessageSquare,
   lucideFileBarChart,
+  lucideSun,
+  lucideMoon,
+  lucideSparkles,
 } from '@ng-icons/lucide';
+import { ThemeService } from '../../../../theme.service';
 import { HlmDialogService } from '@spartan-ng/hel/dialog';
 import { HlmButtonImports } from '@spartan-ng/hel/button';
 import { HlmInputImports } from '@spartan-ng/hel/input';
@@ -98,6 +102,9 @@ import { RRLockScreenComponent } from '../lock-screen/rr-lock-screen.component';
       lucideMessageSquareCheck,
       lucideMessageSquare,
       lucideFileBarChart,
+      lucideSun,
+      lucideMoon,
+      lucideSparkles,
     }),
   ],
   templateUrl: './dashboard.component.html',
@@ -106,6 +113,7 @@ import { RRLockScreenComponent } from '../lock-screen/rr-lock-screen.component';
 export class RRDashboardComponent implements OnInit {
   rrApi = inject(RRApiService);
   inactivityService = inject(RRInactivityService);
+  private themeService = inject(ThemeService);
   private router = inject(Router);
   private dialog = inject(HlmDialogService);
   private activeDialogRef: { close: () => void } | null = null;
@@ -133,6 +141,8 @@ export class RRDashboardComponent implements OnInit {
   }
 
   // Shell UI State
+  isDarkMode = computed(() => this.themeService.darkMode());
+  darkPalette = computed(() => this.themeService.darkPalette());
   profileDropdownOpen = signal<boolean>(false);
   isSidebarCollapsed = signal<boolean>(true);
   mobileSidebarOpen = signal<boolean>(false);
@@ -243,6 +253,14 @@ export class RRDashboardComponent implements OnInit {
     if (typeof window !== 'undefined' && window.localStorage) {
       localStorage.setItem('rr_sidebar_collapsed', String(next));
     }
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+  }
+
+  toggleDarkPalette() {
+    this.themeService.toggleDarkPalette();
   }
 
   toggleAdminSubmenu(e?: Event) {

@@ -426,6 +426,88 @@
           </ul>
         </div>
       </div>
+
+      <!-- Fixed Bottom Sidebar Footer (Theme Toggle & Profile Icon) -->
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-actions">
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            class="sidebar-footer-btn"
+            (click)="toggleTheme()"
+            [hlmTooltip]="
+              isDarkMode() ? 'Switch to Light Theme' : 'Switch to Dark Theme'
+            "
+            tooltipPosition="right"
+            aria-label="Toggle color theme"
+          >
+            <ng-icon
+              class="size-4"
+              [name]="isDarkMode() ? 'lucideSun' : 'lucideMoon'"
+            ></ng-icon>
+          </button>
+
+          @if (isDarkMode()) {
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="icon"
+              class="sidebar-footer-btn"
+              (click)="toggleDarkPalette()"
+              [hlmTooltip]="
+                darkPalette() === 'aurora'
+                  ? 'Current: Electric Aurora (Click for Solar Eclipse)'
+                  : 'Current: Solar Eclipse (Click for Electric Aurora)'
+              "
+              tooltipPosition="right"
+              aria-label="Switch Dark Theme Color Palette"
+            >
+              <ng-icon
+                class="size-4"
+                [name]="
+                  darkPalette() === 'aurora' ? 'lucideSparkles' : 'lucidePalette'
+                "
+                [class.text-cyan-400]="darkPalette() === 'aurora'"
+                [class.text-amber-400]="darkPalette() === 'eclipse'"
+              ></ng-icon>
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="sidebar-profile-trigger"
+          [hlmDropdownMenuTrigger]="profileMenu"
+          [hlmTooltip]="
+            (currentUser()?.firstName || '') +
+            ' ' +
+            (currentUser()?.lastName || '')
+          "
+          [tooltipDisabled]="!isSidebarCollapsed()"
+          tooltipPosition="right"
+          aria-label="Open sidebar profile menu"
+        >
+          <hlm-avatar class="size-8 shrink-0 border border-border">
+            <span
+              hlmAvatarFallback
+              class="bg-gradient-to-tr from-cyan-500 to-blue-600 text-white font-bold text-xs shadow-sm"
+            >
+              {{ getInitials() }}
+            </span>
+          </hlm-avatar>
+          <div class="sidebar-profile-meta">
+            <span class="sidebar-profile-name">
+              {{ currentUser()?.firstName }} {{ currentUser()?.lastName }}
+            </span>
+            <span class="sidebar-profile-role">
+              {{ currentUser()?.role }}
+            </span>
+          </div>
+        </button>
+      </div>
     </aside>
 
     <!-- Main Content Outlet -->
