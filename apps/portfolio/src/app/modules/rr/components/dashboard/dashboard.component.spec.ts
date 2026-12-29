@@ -121,10 +121,16 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       }
     });
 
-    test('should toggle sidebar collapse and expand states', async ({ page }) => {
+    test('should toggle sidebar collapse and expand states via compact icon beside first menu item', async ({ page }) => {
       const sidebar = page.locator('aside.sidebar');
-      const toggleBtn = page.locator('.sidebar-toggle-btn');
+      const firstItem = sidebar.locator('li.menu-item-first');
+      const toggleBtn = firstItem.locator('.sidebar-toggle-btn');
       await expect(toggleBtn).toBeVisible();
+
+      const box = await toggleBtn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeLessThanOrEqual(24);
+      expect(box!.height).toBeLessThanOrEqual(24);
 
       const wasCollapsed = await sidebar.evaluate(el => el.classList.contains('collapsed'));
       await toggleBtn.click();
@@ -133,6 +139,26 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       } else {
         await expect(sidebar).toHaveClass(/collapsed/);
       }
+      await expect(page).toHaveURL(/.*\/user\/rr\/dashboard/);
+    });
+
+    test('should render fixed bottom sidebar footer with theme toggle and profile icon', async ({ page }) => {
+      const sidebar = page.locator('aside.sidebar');
+      const footer = sidebar.locator('.sidebar-footer');
+      await expect(footer).toBeVisible();
+
+      const themeBtn = footer.locator('button[aria-label="Toggle color theme"]');
+      await expect(themeBtn).toBeVisible();
+      const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+      await themeBtn.click();
+      await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(!wasDark);
+
+      const profileBtn = footer.locator('button[aria-label="Open sidebar profile menu"]');
+      await expect(profileBtn).toBeVisible();
+      await expect(profileBtn.locator('hlm-avatar')).toContainText('DA');
+      await profileBtn.click();
+      await expect(page.getByRole('menuitem', { name: /View Profile/i })).toBeVisible();
+      await page.keyboard.press('Escape');
     });
 
     test('should sign out and redirect to login page', async ({ page }) => {
