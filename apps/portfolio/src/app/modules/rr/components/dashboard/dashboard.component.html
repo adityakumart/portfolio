@@ -121,6 +121,25 @@
       [class.collapsed]="isSidebarCollapsed()"
       [class.mobile-open]="mobileSidebarOpen()"
     >
+      <button
+        type="button"
+        class="sidebar-toggle-btn hidden lg:inline-flex"
+        (click)="toggleSidebar()"
+        [hlmTooltip]="
+          isSidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'
+        "
+        tooltipPosition="right"
+        [attr.aria-label]="
+          isSidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'
+        "
+      >
+        <ng-icon
+          [name]="
+            isSidebarCollapsed() ? 'lucideChevronRight' : 'lucideChevronLeft'
+          "
+        ></ng-icon>
+      </button>
+
       <div class="sidebar-mobile-header lg:hidden flex items-center justify-between w-full px-1 pb-3 border-b border-border">
         <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Navigation</span>
         <button
@@ -149,27 +168,7 @@
             >
               <div class="menu-item-pill"></div>
               <div class="menu-item-content">
-                <div class="menu-first-icon-group">
-                  <ng-icon name="lucideLayoutDashboard"></ng-icon>
-                  <button
-                    type="button"
-                    class="sidebar-toggle-btn hidden lg:inline-flex"
-                    (click)="$event.stopPropagation(); $event.preventDefault(); toggleSidebar()"
-                    [hlmTooltip]="
-                      isSidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'
-                    "
-                    tooltipPosition="right"
-                    [attr.aria-label]="
-                      isSidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'
-                    "
-                  >
-                    <ng-icon
-                      [name]="
-                        isSidebarCollapsed() ? 'lucideChevronRight' : 'lucideChevronLeft'
-                      "
-                    ></ng-icon>
-                  </button>
-                </div>
+                <ng-icon name="lucideLayoutDashboard"></ng-icon>
                 <span>Overview</span>
               </div>
             </li>

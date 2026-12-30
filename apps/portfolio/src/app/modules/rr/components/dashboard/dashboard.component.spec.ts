@@ -121,16 +121,20 @@ test.describe('RR Module - Dashboard Shell Component', () => {
       }
     });
 
-    test('should toggle sidebar collapse and expand states via compact icon beside first menu item', async ({ page }) => {
+    test('should toggle sidebar collapse and expand states via compact icon attached to right border', async ({ page }) => {
       const sidebar = page.locator('aside.sidebar');
-      const firstItem = sidebar.locator('li.menu-item-first');
-      const toggleBtn = firstItem.locator('.sidebar-toggle-btn');
+      const toggleBtn = sidebar.locator('.sidebar-toggle-btn');
       await expect(toggleBtn).toBeVisible();
 
-      const box = await toggleBtn.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeLessThanOrEqual(24);
-      expect(box!.height).toBeLessThanOrEqual(24);
+      const asideBox = await sidebar.boundingBox();
+      const btnBox = await toggleBtn.boundingBox();
+      expect(asideBox).not.toBeNull();
+      expect(btnBox).not.toBeNull();
+      expect(btnBox!.width).toBeLessThanOrEqual(24);
+      expect(btnBox!.height).toBeLessThanOrEqual(24);
+      const btnCenterX = btnBox!.x + btnBox!.width / 2;
+      const rightBorderX = asideBox!.x + asideBox!.width;
+      expect(Math.abs(btnCenterX - rightBorderX)).toBeLessThanOrEqual(4);
 
       const wasCollapsed = await sidebar.evaluate(el => el.classList.contains('collapsed'));
       await toggleBtn.click();

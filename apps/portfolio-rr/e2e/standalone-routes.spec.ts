@@ -89,7 +89,7 @@ test.describe('Standalone portfolio-rr - Root-Based RoadReady Routing', () => {
     await page.waitForLoadState('domcontentloaded');
 
     const sidebar = page.locator('aside.sidebar');
-    const toggleBtn = sidebar.locator('li.menu-item-first .sidebar-toggle-btn');
+    const toggleBtn = sidebar.locator('.sidebar-toggle-btn');
     await expect(toggleBtn).toBeVisible();
     await toggleBtn.click();
     await expect(sidebar).not.toHaveClass(/collapsed/);

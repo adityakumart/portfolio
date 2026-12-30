@@ -109,29 +109,27 @@
       padding 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
     z-index: 10;
-    overflow: hidden;
-
-    .menu-first-icon-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    overflow: visible;
 
     .sidebar-toggle-btn {
       display: none;
 
       @media (min-width: 1024px) {
+        position: absolute;
+        top: 28px;
+        right: -10px;
+        z-index: 20;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 18px;
-        height: 18px;
-        border-radius: 5px;
-        border: 1px solid transparent;
-        background: transparent;
+        width: 20px;
+        height: 20px;
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        background: var(--card);
         color: var(--muted-foreground);
-        opacity: 0.55;
+        opacity: 0.75;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
         cursor: pointer;
         transition:
           opacity 0.2s ease,
@@ -151,16 +149,17 @@
         &:hover,
         &:focus-visible {
           opacity: 1;
-          background: rgba(6, 182, 212, 0.14);
-          color: var(--color-cyan-500);
-          border-color: rgba(6, 182, 212, 0.35);
-          transform: translateX(1px);
+          background: var(--color-cyan-500);
+          color: #ffffff;
+          border-color: var(--color-cyan-500);
+          box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+          transform: scale(1.08);
         }
       }
     }
 
-    .menu-item-first:hover .sidebar-toggle-btn {
-      opacity: 0.95;
+    &:hover .sidebar-toggle-btn {
+      opacity: 1;
     }
 
     @media (min-width: 1024px) {
@@ -181,17 +180,10 @@
             }
 
             > ng-icon,
-            .menu-first-icon-group > ng-icon,
             .menu-parent-label > ng-icon {
               font-size: 20px;
               width: 20px;
               height: 20px;
-            }
-          }
-
-          &.menu-item-first {
-            .menu-first-icon-group {
-              gap: 2px;
             }
           }
 
@@ -415,7 +407,6 @@
       transition: all 0.2s ease;
 
       > ng-icon,
-      .menu-first-icon-group > ng-icon,
       .menu-parent-label > ng-icon {
         font-size: 18px;
         width: 18px;
@@ -433,7 +424,6 @@
         color: var(--color-cyan-500);
 
         > ng-icon,
-        .menu-first-icon-group > ng-icon,
         .menu-parent-label > ng-icon {
           color: var(--color-cyan-500);
         }
@@ -454,7 +444,6 @@
         opacity: 1;
 
         > ng-icon,
-        .menu-first-icon-group > ng-icon,
         .menu-parent-label > ng-icon {
           color: var(--color-cyan-500) !important;
         }
@@ -646,7 +635,6 @@
           }
 
           > ng-icon,
-          .menu-first-icon-group > ng-icon,
           .menu-parent-label > ng-icon {
             font-size: 18px !important;
             width: 18px !important;
