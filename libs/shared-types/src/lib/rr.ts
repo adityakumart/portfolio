@@ -114,7 +114,7 @@ export interface IVehicle {
   images: string[];
   bookingId?: string | null;
   availableBy?: string | null;
-  nextAvailableDate?: string;
+  nextAvailableDate?: string | null;
   createdAt: string;
   updatedAt?: string | null;
   isDeleted?: boolean;
@@ -323,6 +323,11 @@ export interface ICloseAdvanceBookingPayload {
 export interface IAutoCloseSweepResult {
   closedCount: number;
   closedBookingIds: string[];
+}
+
+export interface IMaintenanceReleaseSweepResult {
+  releasedCount: number;
+  releasedRegNos: string[];
 }
 
 export interface ICustomerIntimation {

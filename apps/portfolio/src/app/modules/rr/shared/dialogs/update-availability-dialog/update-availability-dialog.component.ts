@@ -20,7 +20,7 @@ import {
 import { toast } from '@spartan-ng/hel/sonner';
 import { IVehicle } from '@portfolio/shared-types';
 import { RRApiService } from '../../../services/rr-api.service';
-import { IndianDatePipe, toISODateString, IndianDateInput } from '../../../../../shared/pipes/indian-date.pipe';
+import { IndianDatePipe, parseDateInput, toISODateString, IndianDateInput } from '../../../../../shared/pipes/indian-date.pipe';
 
 export interface UpdateAvailabilityDialogContext {
   vehicle: IVehicle;
@@ -74,6 +74,18 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
     return this.vehicle()?.status === 'maintenance';
   }
 
+  get selectedAvailableByIso(): string {
+    const rawVal = this.availForm?.get('availableBy')?.value;
+    return toISODateString(rawVal as IndianDateInput);
+  }
+
+  get willMarkAvailable(): boolean {
+    const selectedIso = this.selectedAvailableByIso;
+    if (!selectedIso) return false;
+    const todayIso = toISODateString(new Date());
+    return Boolean(todayIso && selectedIso <= todayIso);
+  }
+
   ngOnInit() {
     if (this.data?.vehicle) {
       this.vehicle.set(this.data.vehicle);
@@ -81,7 +93,7 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
 
     const current = this.currentAvailableBy;
     this.availForm = this.fb.group({
-      availableBy: [current ? new Date(current) : null, [Validators.required]],
+      availableBy: [current ? parseDateInput(current) : null, [Validators.required]],
       note: [''],
     });
   }
@@ -103,24 +115,37 @@ export class RRUpdateVehicleAvailabilityDialogComponent implements OnInit {
       return;
     }
 
-    const rawVal = this.availForm.value.availableBy;
-    const isoDate = toISODateString(rawVal as IndianDateInput);
+    const isoDate = this.selectedAvailableByIso;
 
     if (!isoDate) {
       toast.error('Please enter a valid date in DD-MM-YYYY format');
       return;
     }
 
+    const markAvailable = this.willMarkAvailable;
+
     this.isSubmitting.set(true);
     try {
-      await this.rrApi.updateVehicle(v.regNo, {
-        availableBy: isoDate,
-        nextAvailableDate: isoDate,
-      });
+      if (markAvailable) {
+        await this.rrApi.updateVehicle(v.regNo, {
+          status: 'available',
+          availableBy: null,
+          nextAvailableDate: null,
+        });
 
-      toast.success(
-        `Next available date for ${v.manufacturer} ${v.name} (${v.regNo}) updated successfully!`
-      );
+        toast.success(
+          `${v.manufacturer} ${v.name} (${v.regNo}) marked as Available and removed from In Service!`
+        );
+      } else {
+        await this.rrApi.updateVehicle(v.regNo, {
+          availableBy: isoDate,
+          nextAvailableDate: isoDate,
+        });
+
+        toast.success(
+          `Next available date for ${v.manufacturer} ${v.name} (${v.regNo}) updated successfully!`
+        );
+      }
       this.dialogRef?.close(true);
     } catch (err: unknown) {
       console.error('Failed to update vehicle availability date:', err);
