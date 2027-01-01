@@ -121,4 +121,17 @@ export class RRVehicleController {
       res.status(500).json({ error: 'Internal Server Error', message: msg });
     }
   }
+
+  static async releaseDueMaintenance(req: IRRRequest, res: Response): Promise<void> {
+    try {
+      const result = await RRVehicleService.releaseDueMaintenanceVehicles({ force: true });
+      res.json({
+        success: true,
+        message: `Maintenance release batch executed. Marked ${result.releasedCount} vehicle(s) available.`,
+        result,
+      });
+    } catch (err: unknown) {
+      res.status(500).json({ error: 'Internal Server Error', message: getErrorMessage(err) });
+    }
+  }
 }

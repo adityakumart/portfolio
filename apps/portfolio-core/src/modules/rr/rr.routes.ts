@@ -16,6 +16,7 @@ import { RRLogController } from './logs/rr-log.controller';
 import { RRSeedService } from './common/rr-seed.service';
 import { BillingService } from './customers/billing.service';
 import { RRNotificationSchedulerService } from './whatsapp/rr-notification-scheduler.service';
+import { RRVehicleService } from './vehicles/rr-vehicle.service';
 
 const rrRouter = Router();
 
@@ -25,6 +26,8 @@ BillingService.seedInitialRegularCustomers();
 
 // Start background automated notification engine (4h return reminders, 12h & 4h pickup intimations, 4h pending cadence)
 RRNotificationSchedulerService.startScheduler();
+// Start background automated In-Service vehicle release batch (runs once daily after 12:00 AM IST)
+RRVehicleService.startMaintenanceReleaseBatch();
 
 // Unauthenticated public portal endpoints
 rrRouter.use('/public', rrPublicRouter);

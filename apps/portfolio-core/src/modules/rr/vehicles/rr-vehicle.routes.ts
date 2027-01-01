@@ -32,6 +32,9 @@ rrVehicleRouter.post(
   RRVehicleController.uploadImage,
 );
 
+// Maintenance batch release
+rrVehicleRouter.post('/maintenance/release-due', authenticateRRToken, RRVehicleController.releaseDueMaintenance);
+
 // Autocomplete and listing
 rrVehicleRouter.get('/autocomplete', authenticateRRToken, RRVehicleController.getBookingVehiclesAutocomplete);
 rrVehicleRouter.get('/:id/availability', authenticateRRToken, RRVehicleController.checkAvailability);
