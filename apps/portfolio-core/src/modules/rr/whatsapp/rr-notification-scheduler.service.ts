@@ -59,14 +59,13 @@ export class RRNotificationSchedulerService {
 
     try {
       const config = await RRWhatsAppService.getConfig();
-      const { generalSettings, templates } = config;
       const bookingsCol = await RRDb.getBookingsCol();
       const now = Date.now();
 
       // -------------------------------------------------------------
       // 1. ACTIVE BOOKING 4-HOUR RETURN REMINDER
       // -------------------------------------------------------------
-      if (generalSettings.sendAutomaticActiveReminder && templates.active_reminder?.enabled) {
+      if (RRWhatsAppService.isAutoTriggerEnabled(config, 'active_reminder')) {
         const activeBookings = await bookingsCol
           .find({
             status: 'active',
@@ -100,7 +99,7 @@ export class RRNotificationSchedulerService {
       // -------------------------------------------------------------
       // 2. RESERVE INTIMATION (12h & 4h BEFORE PICKUP)
       // -------------------------------------------------------------
-      if (generalSettings.sendAutomaticReserveIntimation && templates.reserve_intimation?.enabled) {
+      if (RRWhatsAppService.isAutoTriggerEnabled(config, 'reserve_intimation')) {
         const reservedBookings = await bookingsCol
           .find({
             status: 'reserved',
@@ -155,7 +154,7 @@ export class RRNotificationSchedulerService {
       // -------------------------------------------------------------
       // 3. PENDING AMOUNT REMINDERS (EVERY 4 HOURS TILL RETURN)
       // -------------------------------------------------------------
-      if (generalSettings.sendAutomaticPendingReminders && templates.pending_payment?.enabled) {
+      if (RRWhatsAppService.isAutoTriggerEnabled(config, 'pending_payment')) {
         const pendingBookings = await bookingsCol
           .find({
             status: 'active',
@@ -182,8 +181,12 @@ export class RRNotificationSchedulerService {
 
           let shouldSend = false;
           if (!lastSentIso) {
-            // Never sent before -> send initial reminder
-            shouldSend = true;
+            // Wait at least 4 hours after pickup/creation before firing the initial pending dues reminder
+            const baselineIso = b.pickupDateTime || b.createdAt;
+            const baselineMs = baselineIso ? new Date(baselineIso).getTime() : NaN;
+            if (isNaN(baselineMs) || now - baselineMs >= FOUR_HOURS_MS) {
+              shouldSend = true;
+            }
           } else {
             const lastSentMs = new Date(lastSentIso).getTime();
             if (!isNaN(lastSentMs) && now - lastSentMs >= FOUR_HOURS_MS) {

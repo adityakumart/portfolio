@@ -973,7 +973,7 @@ export const DEFAULT_RR_WHATSAPP_CONFIG: IRRWhatsAppConfig = {
       title: 'Return Schedule Reminder',
       description: 'Sent manually from Active Rentals card actions or automatically 4 hours prior to return time.',
       enabled: true,
-      dashboardCards: [],
+      dashboardCards: ['bookings'],
       availablePlaceholders: [
         'customerName',
         'bookingId',
@@ -1042,7 +1042,7 @@ export const DEFAULT_RR_WHATSAPP_CONFIG: IRRWhatsAppConfig = {
       title: 'Upcoming Pickup Readiness Notice',
       description: 'Sent manually from Reserved Fleet card actions or automatically 12 hours & 4 hours before pickup.',
       enabled: true,
-      dashboardCards: [],
+      dashboardCards: ['reserved'],
       availablePlaceholders: [
         'customerName',
         'bookingId',
@@ -1074,7 +1074,7 @@ export const DEFAULT_RR_WHATSAPP_CONFIG: IRRWhatsAppConfig = {
       title: 'Outstanding Payment Notice',
       description: 'Sent manually from Pending Payments card actions or automatically every 4 hours until return.',
       enabled: true,
-      dashboardCards: [],
+      dashboardCards: ['payments'],
       availablePlaceholders: [
         'customerName',
         'bookingId',

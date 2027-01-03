@@ -34,18 +34,24 @@ export class RRWhatsAppService {
       return initialConfig;
     }
 
-    // Ensure all 6 standard templates exist even if new ones were added
-    let hasMissingTemplates = false;
+    // Ensure all 6 standard templates exist and legacy entries inherit default dashboardCards when undefined
+    let hasConfigUpdates = false;
     const mergedTemplates = { ...doc.templates };
     for (const [key, tpl] of Object.entries(DEFAULT_RR_WHATSAPP_CONFIG.templates)) {
       const tKey = key as IRRWhatsAppTemplateId;
       if (!mergedTemplates[tKey]) {
         mergedTemplates[tKey] = tpl;
-        hasMissingTemplates = true;
+        hasConfigUpdates = true;
+      } else if (mergedTemplates[tKey].dashboardCards === undefined) {
+        mergedTemplates[tKey] = {
+          ...mergedTemplates[tKey],
+          dashboardCards: [...(tpl.dashboardCards || [])],
+        };
+        hasConfigUpdates = true;
       }
     }
 
-    if (hasMissingTemplates) {
+    if (hasConfigUpdates) {
       await col.updateOne(
         { key: 'rr_whatsapp_config' },
         { $set: { templates: mergedTemplates, updatedAt: new Date().toISOString() } }
@@ -54,6 +60,34 @@ export class RRWhatsAppService {
     }
 
     return doc as IRRWhatsAppConfig;
+  }
+
+  /**
+   * Check whether both the template and its corresponding automated dispatch setting are enabled.
+   */
+  static isAutoTriggerEnabled(config: IRRWhatsAppConfig, templateId: IRRWhatsAppTemplateId): boolean {
+    const templateDef = config.templates?.[templateId] || DEFAULT_RR_WHATSAPP_CONFIG.templates[templateId];
+    if (!templateDef?.enabled) {
+      return false;
+    }
+
+    const general = config.generalSettings || DEFAULT_RR_WHATSAPP_CONFIG.generalSettings;
+    switch (templateId) {
+      case 'new_booking':
+        return Boolean(general.sendAutomaticNewBooking);
+      case 'active_reminder':
+        return Boolean(general.sendAutomaticActiveReminder);
+      case 'reserve_booking':
+        return Boolean(general.sendAutomaticReserveConfirmation);
+      case 'reserve_intimation':
+        return Boolean(general.sendAutomaticReserveIntimation);
+      case 'pending_payment':
+        return Boolean(general.sendAutomaticPendingReminders);
+      case 'end_booking_invoice':
+        return Boolean(general.sendAutomaticEndBookingInvoice);
+      default:
+        return false;
+    }
   }
 
   /**
@@ -378,12 +412,12 @@ export class RRWhatsAppService {
     const config = await this.getConfig();
     const templateDef = config.templates[templateId] || DEFAULT_RR_WHATSAPP_CONFIG.templates[templateId];
 
-    // Check if template is disabled
-    if (!templateDef.enabled && options?.isAutomated) {
+    // Check if automated dispatch is disabled via template toggle or general rule
+    if (options?.isAutomated && !this.isAutoTriggerEnabled(config, templateId)) {
       return {
         success: false,
         provider: config.provider,
-        message: `Template '${templateId}' is disabled in settings`,
+        message: `Automated trigger for template '${templateId}' is disabled in settings`,
         compiledText: '',
         directWhatsAppUrl: '',
         error: 'Template disabled',
